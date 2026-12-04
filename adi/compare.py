@@ -1,0 +1,178 @@
+"""Compare agent PRs with comparable human PRs.
+
+Agents get different work than people: more small fixes and docs changes. A
+plain comparison of averages mixes up "who wrote it" with "what kind of change
+it was". So each agent PR is compared only with human PRs from the same project
+that have the same size band and change type, and touch the same top-level
+directory when possible (coarsened exact matching). The effect reported is the
+average difference over matched agent PRs, i.e. "how would this agent change
+have turned out if a person had written a comparable one".
+
+Uncertainty comes from a cluster bootstrap that resamples whole projects. That
+is deliberately conservative: it asks how much the answer would move with a
+different set of projects, not just different PRs.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from collections import defaultdict
+
+from .attribution import at_least
+
+OUTCOMES = [
+    ("merged_30d", "Merged within 30 days", "rate"),
+    ("rework_14d", "Rework within 14 days", "rate"),
+    ("reverted_30d", "Reverted within 30 days", "rate"),
+    ("review_rounds", "Review rounds before merge", "count"),
+    ("log_hours_to_merge", "Time from open to merge", "log"),
+]
+FINE = ("repo", "size", "type", "area")
+COARSE = ("repo", "size", "type")
+MIN_AGENT_PRS = 20  # pre-registered in HYPOTHESES.md
+BOOTSTRAP = 2000
+
+
+def eligible_repos(rows: list[dict], minimum: int = MIN_AGENT_PRS) -> set[str]:
+    counts: dict[str, int] = defaultdict(int)
+    for r in rows:
+        if r["group"] == "agent":
+            counts[r["repo"]] += 1
+    return {repo for repo, n in counts.items() if n >= minimum}
+
+
+def _mean(xs: list[float]) -> float | None:
+    return sum(xs) / len(xs) if xs else None
+
+
+def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BOOTSTRAP):
+    """Average effect on matched agent PRs, with a cluster-bootstrap 95% interval."""
+    agent_filter = agent_filter or (lambda r: True)
+    use = [
+        r
+        for r in rows
+        if r[outcome] is not None
+        and r["group"] in ("agent", "human")
+        and (repos is None or r["repo"] in repos)
+    ]
+    humans_fine: dict[tuple, list[float]] = defaultdict(list)
+    humans_coarse: dict[tuple, list[float]] = defaultdict(list)
+    for r in use:
+        if r["group"] == "human":
+            humans_fine[tuple(r[k] for k in FINE)].append(r[outcome])
+            humans_coarse[tuple(r[k] for k in COARSE)].append(r[outcome])
+    ref_fine = {k: _mean(v) for k, v in humans_fine.items()}
+    ref_coarse = {k: _mean(v) for k, v in humans_coarse.items()}
+
+    agents = [r for r in use if r["group"] == "agent" and agent_filter(r)]
+    per_repo: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])  # diff sum, n, agent sum
+    matched = 0
+    for r in agents:
+        ref = ref_fine.get(tuple(r[k] for k in FINE))
+        if ref is None:
+            ref = ref_coarse.get(tuple(r[k] for k in COARSE))
+        if ref is None:
+            continue
+        matched += 1
+        acc = per_repo[r["repo"]]
+        acc[0] += r[outcome] - ref
+        acc[1] += 1
+        acc[2] += r[outcome]
+
+    humans_all = [r[outcome] for r in use if r["group"] == "human"]
+    agents_all = [r[outcome] for r in agents]
+    naive = _mean(agents_all) - _mean(humans_all) if agents_all and humans_all else None
+    result = {
+        "outcome": outcome,
+        "agent_prs": len(agents),
+        "matched_agent_prs": matched,
+        "human_prs": len(humans_all),
+        "repos": len(per_repo),
+        "naive_diff": naive,
+        "effect": None,
+        "ci_low": None,
+        "ci_high": None,
+        "agent_mean": None,
+        "human_matched_mean": None,
+    }
+    if not matched:
+        return result
+    d = sum(v[0] for v in per_repo.values())
+    n = sum(v[1] for v in per_repo.values())
+    a = sum(v[2] for v in per_repo.values())
+    result["effect"] = d / n
+    result["agent_mean"] = a / n
+    result["human_matched_mean"] = (a - d) / n
+
+    keys = list(per_repo)
+    if len(keys) >= 3:
+        rng = random.Random(seed)
+        stats = []
+        for _ in range(boot):
+            dd = nn = 0.0
+            for _k in keys:
+                v = per_repo[keys[rng.randrange(len(keys))]]
+                dd += v[0]
+                nn += v[1]
+            stats.append(dd / nn)
+        stats.sort()
+        result["ci_low"] = stats[int(0.025 * boot)]
+        result["ci_high"] = stats[int(0.975 * boot) - 1]
+    return result
+
+
+def summarize(rows: list[dict], cutoff_iso: str) -> dict:
+    repos = eligible_repos(rows)
+    agent_names = sorted({r["agent"] for r in rows if r["group"] == "agent" and r["repo"] in repos})
+
+    def block(flt=None):
+        return {o: matched_effect(rows, o, flt, repos) for o, _, _ in OUTCOMES}
+
+    per_repo = defaultdict(lambda: {"agent": 0, "human": 0, "automation": 0, "agents": defaultdict(int)})
+    for r in rows:
+        pr = per_repo[r["repo"]]
+        pr[r["group"]] += 1
+        if r["group"] == "agent":
+            pr["agents"][r["agent"]] += 1
+    tiers = defaultdict(int)
+    for r in rows:
+        if r["group"] == "agent":
+            tiers[r["tier"]] += 1
+
+    return {
+        "cutoff": cutoff_iso,
+        "outcomes": [{"key": k, "label": lab, "kind": kind} for k, lab, kind in OUTCOMES],
+        "included_repos": sorted(repos),
+        "min_agent_prs": MIN_AGENT_PRS,
+        "totals": {
+            "prs": len(rows),
+            "agent": sum(r["group"] == "agent" for r in rows),
+            "human": sum(r["group"] == "human" for r in rows),
+            "automation": sum(r["group"] == "automation" for r in rows),
+            "by_tier": dict(tiers),
+        },
+        "all_agents": block(),
+        "strong_labels_only": block(lambda r: at_least(r["tier"], "marker")),
+        "by_agent": {name: block(lambda r, n=name: r["agent"] == n) for name in agent_names},
+        "per_repo": {
+            repo: {
+                **{k: v for k, v in d.items() if k != "agents"},
+                "agents": dict(d["agents"]),
+                "included": repo in repos,
+            }
+            for repo, d in sorted(per_repo.items())
+        },
+    }
+
+
+def describe(effect: dict, kind: str) -> str:
+    """Plain-language number for one effect, e.g. '+3.1 pts' or '1.4x'."""
+    e = effect.get("effect")
+    if e is None:
+        return "not enough data"
+    if kind == "rate":
+        return f"{e * 100:+.1f} pts"
+    if kind == "log":
+        return f"{math.exp(e):.2f}x"
+    return f"{e:+.2f}"

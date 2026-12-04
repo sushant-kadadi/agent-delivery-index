@@ -1,0 +1,107 @@
+# Builds the Agent Delivery Index: collects every project in repos.txt in
+# parallel, analyzes them together, and publishes the report to GitHub Pages.
+name: Build index
+
+on:
+  schedule:
+    - cron: "17 9 * * 1" # Mondays
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days of pull requests to collect"
+        default: "120"
+  push:
+    branches: [main]
+    paths: ["repos.txt", ".github/workflows/index.yml", "adi/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: index
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.list.outputs.repos }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: |
+          repos=$(grep -v '^\s*#' repos.txt | grep -v '^\s*$' | jq -R . | jq -cs .)
+          echo "repos=$repos" >> "$GITHUB_OUTPUT"
+
+  collect:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        repo: ${{ fromJson(needs.plan.outputs.repos) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Collect ${{ matrix.repo }}
+        env:
+          # A personal access token raises the API limit; the built-in token also works, more slowly.
+          ADI_TOKEN: ${{ secrets.ADI_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          slug=$(echo "${{ matrix.repo }}" | tr '/' '_')
+          echo "SLUG=$slug" >> "$GITHUB_ENV"
+          adi collect "${{ matrix.repo }}" --days "${{ inputs.days || '120' }}" --out "raw/$slug.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ env.SLUG }}
+          path: raw/
+          retention-days: 30
+
+  analyze:
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-*
+          path: raw
+          merge-multiple: true
+      - name: Analyze
+        run: adi analyze --raw raw --out site | tee site-summary.txt
+      - name: Keep a dated copy of the results
+        run: |
+          mkdir -p results
+          cp site/summary.json "results/$(date -u +%F).json"
+          cp site/summary.json results/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+          git commit -m "Index results $(date -u +%F)" || echo "no changes"
+          git pull --rebase -q && git push || echo "::warning::could not push results"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: analyze
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

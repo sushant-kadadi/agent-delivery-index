@@ -1,0 +1,34 @@
+# Projects in the Agent Delivery Index. One owner/name per line.
+# List fixed on 2026-12-04, before any data was collected.
+# Selection: popular, active projects across languages that accept PRs from
+# AI coding agents. This favors agent-friendly projects; see METHODOLOGY.md.
+microsoft/vscode
+microsoft/typescript-go
+microsoft/playwright
+dotnet/runtime
+dotnet/aspire
+openai/codex
+google-gemini/gemini-cli
+block/goose
+cline/cline
+sst/opencode
+continuedev/continue
+astral-sh/uv
+astral-sh/ruff
+biomejs/biome
+oven-sh/bun
+zed-industries/zed
+vercel/next.js
+vercel/ai
+mastra-ai/mastra
+langchain-ai/langchain
+pydantic/pydantic-ai
+BerriAI/litellm
+huggingface/transformers
+home-assistant/core
+PostHog/posthog
+getsentry/sentry
+grafana/grafana
+supabase/supabase
+n8n-io/n8n
+calcom/cal.com
