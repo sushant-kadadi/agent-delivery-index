@@ -21,26 +21,50 @@ results describe agent work where maintainers welcome it, not everywhere.
 [`adi/attribution.py`](adi/attribution.py) sorts each PR into one of three
 groups:
 
-- **Agent**, with the agent's name and how we know:
-  - `author`: opened by the agent's bot account (for example Copilot's coding
-    agent, Devin, Jules, the Claude GitHub app). Strongest signal.
-  - `trailer`: a commit has the agent as co-author (for example
-    `Co-Authored-By: Claude`).
-  - `marker`: the PR description has the agent's standard footer or task link
-    (for example "Generated with Claude Code", a Codex task link).
-  - `branch`: the branch uses the agent's default prefix (for example `codex/`,
-    `copilot/`). Weakest signal.
+- **Agent**, with the agent's name, how we know, and how the agent was used.
 - **Automation**: dependency and housekeeping bots such as Dependabot and
-  Renovate. These are left out of all comparisons.
+  Renovate, other bot accounts, and user accounts that are plainly machines
+  (for example `robobun`). In-house bots whose purpose we can't verify are
+  also here. All of these are left out of comparisons.
 - **Human**: everything else.
 
-The first matching signal wins, in the order above.
+**How we know** (the strongest signal found is reported):
+
+- `author`: opened by an agent's bot account (Copilot's coding agent, Devin,
+  Jules, Cursor's background agents, the Claude GitHub app and others).
+- `trailer`: a commit credits an agent as co-author (for example
+  `Co-Authored-By: Claude`, `Co-authored-by: Cursor Agent`, or the co-author
+  line Copilot adds in agent mode).
+- `marker`: the PR description has an agent's footer or task link (for example
+  "Generated with Claude Code", or a Codex, Devin or Claude Code on the web task
+  link).
+- `branch`: the branch uses a cloud agent's default prefix (for example
+  `codex/`, `copilot/`, `claude/`). Weakest signal.
+
+**What does not count:** co-author lines added when someone applies a review
+suggestion or a security autofix (Copilot suggestions and Autofix, GitHub
+Advanced Security, Gemini Code Assist review suggestions). A person wrote
+those PRs and accepted a suggested edit.
+
+**How the agent was used:**
+
+- **Delegated:** a cloud or background agent did the work from a task. Any
+  signal from an agent bot account, a task link, a cloud-agent branch, or a
+  co-author line from an autonomous agent (Devin, Jules, Copilot's coding agent)
+  makes a PR delegated.
+- **Assisted:** a person worked with an agent in their editor or terminal and
+  the agent is credited as co-author.
+
+The delegated vs assisted breakdown was added after the first label audit and
+is reported as exploratory (see the amendment in
+[`HYPOTHESES.md`](HYPOTHESES.md)).
 
 **Limitation.** Agent work with no label is counted as human. That pushes any
 real difference toward zero, so the index is more likely to miss a difference
-than to invent one. Where projects adopt the
-[Agent Trace](https://github.com/cursor/agent-trace) attribution format, we plan
-to read it as an extra signal.
+than to invent one. Before each publication we check labels by hand with
+`adi audit`, which prints sample PRs for every agent and signal. Where projects
+adopt the [Agent Trace](https://github.com/cursor/agent-trace) attribution
+format, we plan to read it as an extra signal.
 
 ## 3. Outcomes
 
@@ -110,6 +134,8 @@ no interval is shown.
 
 - **Strong labels only:** the same analysis without PRs identified only by
   branch name.
+- **Delegated vs assisted:** each way of using agents separately
+  (exploratory).
 - **By agent:** each agent separately (hypothesis H6).
 - **Minimum size:** projects with fewer than 20 labeled agent PRs are listed
   but left out of comparisons. This rule was set before collecting data.

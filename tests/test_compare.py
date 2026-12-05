@@ -24,6 +24,7 @@ def synth(seed=1, effect=0.10, repos=8):
                     "group": "agent" if agent else "human",
                     "agent": "copilot" if agent else None,
                     "tier": "author" if agent else None,
+                    "mode": "delegated" if agent else None,
                     "size": "s",
                     "type": typ,
                     "area": "src",

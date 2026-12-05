@@ -52,3 +52,46 @@ def test_plain_human_and_human_coauthor():
 def test_tier_order():
     assert at_least("author", "marker") and at_least("marker", "marker")
     assert not at_least("branch", "marker") and not at_least(None, "branch")
+
+
+def test_graphql_bot_logins_without_suffix():
+    assert classify(pr(author="devin-ai-integration", author_type="Bot")).agent == "devin"
+    a = classify(pr(author="cursor", author_type="Bot"))
+    assert (a.agent, a.tier, a.mode) == ("cursor", "author", "delegated")
+
+
+def test_machine_user_accounts_are_automation():
+    for login in ("robobun", "copyberry", "zaniebot", "gemini-cli-robot"):
+        assert classify(pr(author=login)).group == "automation", login
+    assert classify(pr(author="roberto")).group == "human"
+
+
+def test_applied_suggestions_are_not_agent_work():
+    for trailer in (
+        "Co-authored-by: Copilot Autofix powered by AI <175728472+Copilot@users.noreply.github.com>",
+        "Co-authored-by: Copilot <175728472+Copilot@users.noreply.github.com>",
+        "Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>",
+    ):
+        assert classify(pr(commit_messages=[f"x\n\n{trailer}"])).group == "human", trailer
+
+
+def test_mode_delegated_vs_assisted():
+    assisted = classify(
+        pr(commit_messages=["x\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"])
+    )
+    assert (assisted.agent, assisted.mode) == ("copilot", "assisted")
+    web = classify(
+        pr(
+            commit_messages=["x\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
+            body="https://claude.ai/code/session_1",
+        )
+    )
+    assert (web.tier, web.mode) == ("trailer", "delegated")
+    devin = classify(
+        pr(
+            commit_messages=[
+                "x\n\nCo-Authored-By: Devin AI <158243242+devin-ai-integration[bot]@users.noreply.github.com>"
+            ]
+        )
+    )
+    assert devin.mode == "delegated"

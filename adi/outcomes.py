@@ -158,6 +158,7 @@ def _repo_rows(repo: str, prs: list[dict], cutoff: datetime) -> list[dict]:
             "group": a.group,
             "agent": a.agent,
             "tier": a.tier,
+            "mode": a.mode,
             "created_at": p["created_at"],
             "merged_at": p.get("merged_at"),
             "lines": lines,

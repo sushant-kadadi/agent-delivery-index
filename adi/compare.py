@@ -136,9 +136,11 @@ def summarize(rows: list[dict], cutoff_iso: str) -> dict:
         if r["group"] == "agent":
             pr["agents"][r["agent"]] += 1
     tiers = defaultdict(int)
+    modes = defaultdict(int)
     for r in rows:
         if r["group"] == "agent":
             tiers[r["tier"]] += 1
+            modes[r["mode"]] += 1
 
     return {
         "cutoff": cutoff_iso,
@@ -151,8 +153,11 @@ def summarize(rows: list[dict], cutoff_iso: str) -> dict:
             "human": sum(r["group"] == "human" for r in rows),
             "automation": sum(r["group"] == "automation" for r in rows),
             "by_tier": dict(tiers),
+            "by_mode": dict(modes),
         },
         "all_agents": block(),
+        "delegated": block(lambda r: r["mode"] == "delegated"),
+        "assisted": block(lambda r: r["mode"] == "assisted"),
         "strong_labels_only": block(lambda r: at_least(r["tier"], "marker")),
         "by_agent": {name: block(lambda r, n=name: r["agent"] == n) for name in agent_names},
         "per_repo": {

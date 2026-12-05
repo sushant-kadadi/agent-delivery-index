@@ -181,6 +181,10 @@ def render(summary: dict) -> str:
         min_agent=summary["min_agent_prs"],
         main=_effects_table(summary["all_agents"], outs),
         strong=_effects_table(summary["strong_labels_only"], outs),
+        delegated=_effects_table(summary["delegated"], outs),
+        assisted=_effects_table(summary["assisted"], outs),
+        n_delegated=t.get("by_mode", {}).get("delegated", 0),
+        n_assisted=t.get("by_mode", {}).get("assisted", 0),
         agents=_agents_table(summary),
         repos=_repos_table(summary),
         repo_url=REPO_URL,
@@ -211,7 +215,7 @@ TEMPLATE = """<!doctype html>
 @media (prefers-color-scheme:dark){{:root{{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--card:#151b23;--ink:#4493f8;--zero:#656c76}}}}
 *{{box-sizing:border-box}}body{{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}}
 main{{max-width:1100px;margin:0 auto;padding:32px 20px 64px}}
-h1{{font-size:30px;margin:0 0 4px}}h2{{font-size:20px;margin:40px 0 8px}}
+h1{{font-size:30px;margin:0 0 4px}}h2{{font-size:20px;margin:40px 0 8px}}h3{{font-size:16px;margin:24px 0 4px}}
 p.lede{{font-size:17px;color:var(--muted);margin:0 0 16px;max-width:760px}}
 .stats{{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}}
 .stat{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:140px}}
@@ -233,7 +237,7 @@ a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);
 <p class=headline>{headline}</p>
 <div class=stats>
 <div class=stat><b>{prs:,}</b><span>pull requests analyzed</span></div>
-<div class=stat><b>{agent:,}</b><span>labeled as agent-written</span></div>
+<div class=stat><b>{agent:,}</b><span>agent-written or agent-assisted</span></div>
 <div class=stat><b>{human:,}</b><span>by people</span></div>
 <div class=stat><b>{included} of {projects}</b><span>projects in the comparison</span></div>
 <div class=stat><b>{cutoff}</b><span>data cutoff</span></div>
@@ -242,6 +246,13 @@ a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);
 
 <h2>All agents vs comparable human PRs</h2>
 <div class=wrap>{main}</div>
+
+<h2>Delegated vs assisted</h2>
+<p class=empty>Two different ways of working with agents. <b>Delegated</b> ({n_delegated:,} PRs): a cloud or background agent did the work from a task, such as Copilot's coding agent, Codex or Claude Code on the web, Devin, Jules or Cursor's background agents. <b>Assisted</b> ({n_assisted:,} PRs): a person worked with an agent in their editor or terminal and the agent is credited as co-author, such as Claude Code, Cursor or Copilot agent mode.</p>
+<h3>Delegated to an agent</h3>
+<div class=wrap>{delegated}</div>
+<h3>Assisted by an agent</h3>
+<div class=wrap>{assisted}</div>
 
 <h2>Strongly labeled agent PRs only</h2>
 <p class=empty>A check on the main result. It leaves out PRs identified only by branch name, the weakest signal.</p>
@@ -257,7 +268,7 @@ a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);
 
 <h2>What this can and can't tell you</h2>
 <ul>
-<li><b>Only labeled agent work counts.</b> PRs are identified as agent-written from bot accounts, co-author trailers, agent footers and branch names ({tiers}). Plenty of AI-assisted code carries no label and is counted as human, which shrinks any real difference toward zero.</li>
+<li><b>Only labeled agent work counts.</b> PRs are identified from agent bot accounts, co-author trailers, agent footers and branch names ({tiers}). Applied review suggestions and security autofixes don't count as agent work. In-house bots whose purpose we can't verify are left out of both groups. Plenty of AI-assisted code carries no label and is counted as human, which shrinks any real difference toward zero.</li>
 <li><b>Open source is not every company.</b> Maintainers often start agent PRs on purpose and review them closely.</li>
 <li><b>Rework is measured from the code history,</b> not incident records: a later fix PR that changes the same source files within 14 days.</li>
 <li><b>Matching removes differences we can see</b> (project, size, change type, area), not ones we can't, such as how hard the task was.</li>
