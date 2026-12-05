@@ -111,13 +111,16 @@ def classify(pr: dict) -> Attribution:
 
     for msg in pr.get("commit_messages") or []:
         for rx, agent in TRAILERS:
-            if rx.search(msg or ""):
-                return Attribution("agent", agent, "trailer", "co-author trailer")
+            m = rx.search(msg or "")
+            if m:
+                line = (msg or "")[m.start() :].splitlines()[0]
+                return Attribution("agent", agent, "trailer", line[:120])
 
     body = pr.get("body") or ""
     for rx, agent in MARKERS:
-        if rx.search(body):
-            return Attribution("agent", agent, "marker", "description footer")
+        m = rx.search(body)
+        if m:
+            return Attribution("agent", agent, "marker", m.group(0)[:120])
 
     ref = pr.get("head_ref") or ""
     for rx, agent in BRANCHES:

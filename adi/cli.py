@@ -7,6 +7,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .audit import audit
 from .collect import fetch_repo, read_jsonl, write_jsonl
 from .compare import describe, summarize
 from .outcomes import build_rows
@@ -48,6 +49,14 @@ def _analyze(args) -> int:
     return 0
 
 
+def _audit(args) -> int:
+    prs = []
+    for f in sorted(Path(args.raw).glob("*.jsonl")):
+        prs.extend(read_jsonl(f))
+    print(audit(prs, samples=args.samples))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="adi", description="Agent Delivery Index")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -62,6 +71,10 @@ def main(argv=None) -> int:
     a.add_argument("--out", default="site")
     a.add_argument("--cutoff", help="ISO date; defaults to now")
     a.set_defaults(func=_analyze)
+    au = sub.add_parser("audit", help="print attribution samples for manual checking")
+    au.add_argument("--raw", default="data/raw")
+    au.add_argument("--samples", type=int, default=4)
+    au.set_defaults(func=_audit)
     args = p.parse_args(argv)
     return args.func(args)
 

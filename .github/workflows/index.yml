@@ -10,12 +10,16 @@ on:
       days:
         description: "Days of pull requests to collect"
         default: "120"
+      reuse_run:
+        description: "Skip collection and reuse the data from this earlier run ID"
+        default: ""
   push:
     branches: [main]
     paths: ["repos.txt", ".github/workflows/index.yml", "adi/**"]
 
 permissions:
   contents: write
+  actions: read
   pages: write
   id-token: write
 
@@ -37,6 +41,7 @@ jobs:
 
   collect:
     needs: plan
+    if: ${{ !inputs.reuse_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -67,7 +72,7 @@ jobs:
 
   analyze:
     needs: collect
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,6 +85,10 @@ jobs:
           pattern: raw-*
           path: raw
           merge-multiple: true
+          run-id: ${{ inputs.reuse_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Attribution audit (for manual checking)
+        run: adi audit --raw raw --samples 4
       - name: Analyze
         run: adi analyze --raw raw --out site | tee site-summary.txt
       - name: Keep a dated copy of the results
