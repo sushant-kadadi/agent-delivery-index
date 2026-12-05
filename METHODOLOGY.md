@@ -7,7 +7,7 @@ The code is the final word: each step below names the file that does it.
 
 For each project in [`repos.txt`](repos.txt), we collect every pull request
 opened in the last 120 days (open, merged and closed without merging), up to
-3,000 per project, using GitHub's public API ([`adi/collect.py`](adi/collect.py)).
+10,000 per project, using GitHub's public API ([`adi/collect.py`](adi/collect.py)).
 For each PR we keep its files, the messages of its last 30 commits, its reviews,
 labels, size and timestamps, and the first 4,000 characters of its description.
 
@@ -75,6 +75,7 @@ DORA's software delivery metrics, applied to single changes.
 |---|---|---|
 | Merged within 30 days | Merged within 30 days of being opened | 30 days after opening |
 | Rework within 14 days | After merge, a later fix PR changed at least one of the same source files within 14 days | 14 days after merge |
+| Fix that cites the PR, within 14 days | A later fix PR that explicitly refers to this PR (`#number` or link) was merged within 14 days | 14 days after merge |
 | Reverted within 30 days | A later PR reverted it within 30 days of merge | 30 days after merge |
 | Review rounds | Reviews before merge from people other than the author, bots excluded | at merge |
 | Time to merge | Hours from open to merge, compared on a log scale | at merge |
@@ -92,6 +93,14 @@ Details that matter:
 - **Right-censoring.** A PR only counts toward an outcome once that outcome's
   full window has passed before the data cutoff. Without this rule, recent PRs
   would look better just because there hasn't been time for a fix.
+
+**Two rework measures.** "Rework within 14 days" is the pre-registered main
+outcome. In busy projects, almost half of all merged changes are followed by
+some fix to the same files within two weeks, so it is a broad, noisy signal.
+"Fix that cites the PR" was added after the first run (see the amendment in
+[`HYPOTHESES.md`](HYPOTHESES.md)). It is much rarer and much more precise: the
+follow-up fix names the original PR. When the two disagree, give more weight to
+the cited-fix measure.
 
 **Limitation.** Rework is inferred from code history, not from incident
 records. A later fix to the same file may have nothing to do with the original

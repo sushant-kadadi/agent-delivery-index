@@ -104,7 +104,7 @@ def normalize(node: dict, repo: str) -> dict:
 def fetch_repo(
     repo: str,
     days: int = 120,
-    max_prs: int = 3000,
+    max_prs: int = 10000,
     token: str | None = None,
     post=_post,
     log=print,

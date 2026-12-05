@@ -106,3 +106,18 @@ def test_strata_helpers():
     assert change_type("docs: fix typo") == "docs"
     assert change_type("Fix crash on startup") == "fix"
     assert change_type("feat(api): add pagination") == "feature"
+
+
+def test_linked_rework_needs_an_explicit_reference():
+    prs = [
+        mk(1, "Add parser", ["src/parse.py"], 0, 1),
+        mk(2, "Fix parser crash", ["src/other.py"], 3, 5, body="Follow-up to #1"),
+        mk(3, "Add cache", ["src/cache.py"], 0, 1),
+        mk(4, "Fix cache", ["src/cache.py"], 3, 5, body="Fixes #99"),
+        mk(5, "Add lexer", ["src/lex.py"], 0, 1),
+        mk(6, "Docs for lexer", ["docs/lex.md"], 3, 5, body="Describes #5"),
+    ]
+    rows = by_num(build_rows(prs, T0 + timedelta(days=60)))
+    assert rows[1]["rework_linked_14d"] == 1
+    assert rows[3]["rework_linked_14d"] == 0 and rows[3]["rework_14d"] == 1
+    assert rows[5]["rework_linked_14d"] == 0  # the citing PR isn't a fix

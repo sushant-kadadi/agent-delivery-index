@@ -63,7 +63,7 @@ def main(argv=None) -> int:
     c = sub.add_parser("collect", help="fetch PRs for one GitHub project")
     c.add_argument("repo", help="owner/name")
     c.add_argument("--days", type=int, default=120)
-    c.add_argument("--max-prs", type=int, default=3000)
+    c.add_argument("--max-prs", type=int, default=10000)
     c.add_argument("--out")
     c.set_defaults(func=_collect)
     a = sub.add_parser("analyze", help="build the report from collected data")

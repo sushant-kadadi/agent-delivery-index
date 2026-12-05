@@ -29,6 +29,7 @@ def synth(seed=1, effect=0.10, repos=8):
                     "type": typ,
                     "area": "src",
                     "rework_14d": int(rng.random() < p),
+                    "rework_linked_14d": 0,
                     "merged_30d": 1,
                     "reverted_30d": 0,
                     "review_rounds": 1,

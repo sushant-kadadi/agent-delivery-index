@@ -33,7 +33,8 @@ CSV_FIELDS = [
 
 HELP = {
     "merged_30d": "Share of PRs merged within 30 days of being opened.",
-    "rework_14d": "Share of merged code changes followed by a fix to the same source files within 14 days. Based on DORA's rework rate.",
+    "rework_14d": "Pre-registered main outcome. Share of merged code changes followed by any fix PR to the same source files within 14 days. Common in busy projects, so it is a broad, noisy signal.",
+    "rework_linked_14d": "Share of merged PRs followed within 14 days by a fix PR that explicitly cites them (#number or link). Rarer and more precise.",
     "reverted_30d": "Share of merged PRs reverted within 30 days.",
     "review_rounds": "Reviews from people other than the author before merge.",
     "log_hours_to_merge": "Typical time from open to merge, as a multiple of the human time (geometric mean).",
@@ -259,7 +260,7 @@ a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);
 <div class=wrap>{strong}</div>
 
 <h2>By agent</h2>
-<p class=empty>Effect versus comparable human PRs, with 95% intervals. Small agents have wide intervals: treat them as early signals.</p>
+<p class=empty>Effect versus comparable human PRs, with 95% intervals. Only agents with at least 100 labeled PRs are shown. Wide intervals mean the data can't tell yet.</p>
 <div class=wrap>{agents}</div>
 
 <h2>Projects</h2>

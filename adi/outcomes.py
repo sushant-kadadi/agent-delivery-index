@@ -5,6 +5,9 @@ Outcomes follow DORA's stability metrics, measured per change:
 - ``merged_30d``: merged within 30 days of being opened.
 - ``rework_14d``: after merge, a later fix PR changed at least one of the same
   source files within 14 days (DORA's deployment rework rate, per change).
+- ``rework_linked_14d``: after merge, a later fix PR that explicitly refers to
+  this PR (``#123`` or its URL) was merged within 14 days. Much rarer and more
+  precise than ``rework_14d``.
 - ``reverted_30d``: reverted within 30 days of merge.
 - ``review_rounds``: reviews submitted by people other than the author.
 - ``log_hours_to_merge``: log(1 + hours from open to merge).
@@ -31,6 +34,8 @@ FIX_TITLE = re.compile(r"\b(fix(es|ed)?|bug|regression|hotfix|hot-fix|revert|bro
 FIX_LABEL = re.compile(r"(bug|regression|hotfix|kind/bug|type: ?bug|fix)", re.I)
 REVERT_TITLE = re.compile(r'^\s*revert\s+"(.+)"\s*$', re.I | re.S)
 REVERTS_PR = re.compile(r"\breverts?\s+(?:[\w.-]+/[\w.-]+)?#(\d+)\b", re.I)
+PR_REF = re.compile(r"(?<![\w/])#(\d+)\b")
+PR_URL = re.compile(r"github\.com/[\w.-]+/[\w.-]+/pull/(\d+)")
 REVERTS_SHA = re.compile(r"this reverts commit ([0-9a-f]{7,40})", re.I)
 
 # Files that change all the time for unrelated reasons. They don't count as
@@ -125,6 +130,20 @@ def _repo_rows(repo: str, prs: list[dict], cutoff: datetime) -> list[dict]:
             if sha:
                 by_sha[sha] = p
     by_number = {p["number"]: p for p in prs}
+
+    # Later fix PRs that explicitly refer to an earlier PR by number or URL.
+    linked_fix_at: dict[int, list[datetime]] = defaultdict(list)
+    for f in merged:
+        if attrs[f["number"]].group == "automation" or not is_fix(f):
+            continue
+        text = f["title"] + "\n" + f["body"] + "\n" + "\n".join(f.get("commit_messages", []))
+        refs = {int(n) for n in PR_REF.findall(text)} | {
+            int(n) for n in PR_URL.findall(text) if f"/{repo}/" in text
+        }
+        when = parse_ts(f["merged_at"])
+        for n in refs:
+            if n != f["number"] and n in by_number:
+                linked_fix_at[n].append(when)
     reverted_at: dict[int, datetime] = {}
     for r in merged:
         targets: list[dict] = []
@@ -167,6 +186,7 @@ def _repo_rows(repo: str, prs: list[dict], cutoff: datetime) -> list[dict]:
             "area": area(p["files"]),
             "merged_30d": None,
             "rework_14d": None,
+            "rework_linked_14d": None,
             "reverted_30d": None,
             "review_rounds": None,
             "log_hours_to_merge": None,
@@ -195,6 +215,11 @@ def _repo_rows(repo: str, prs: list[dict], cutoff: datetime) -> list[dict]:
                         for f in src
                         for when, num in fixes_by_file.get(f, ())
                     )
+                )
+            if merged_at + timedelta(days=REWORK_DAYS) <= cutoff:
+                end = merged_at + timedelta(days=REWORK_DAYS)
+                row["rework_linked_14d"] = int(
+                    any(merged_at < when <= end for when in linked_fix_at.get(p["number"], ()))
                 )
             if merged_at + timedelta(days=REVERT_DAYS) <= cutoff:
                 rv_at = reverted_at.get(p["number"])

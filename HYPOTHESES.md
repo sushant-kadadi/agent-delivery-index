@@ -74,3 +74,20 @@ exploratory: **delegated** agent work (a cloud or background agent did the work
 from a task) vs **assisted** work (a person worked with an agent that is
 credited as co-author). The audit showed these are two very different ways of
 working, and most labeled agent PRs are the assisted kind.
+
+### 2026-12-05: a second rework measure and more history per project
+
+Two more changes after the first run, both disclosed here:
+
+1. **The pre-registered rework measure is very broad.** In these projects about
+   45% of all merged changes, human or agent, are followed by some fix PR to the
+   same files within 14 days. H2 stays the main outcome exactly as written. We
+   add a secondary, more precise measure: a later fix PR that explicitly cites
+   the original PR (`#number` or link) within 14 days. It is reported next to
+   H2, labeled as added after the first run.
+2. **Busy projects hit the 3,000 PR collection cap** after only a month or two,
+   which left few PRs old enough for the 30-day outcomes. The cap is raised to
+   10,000 PRs per project. The 120-day window is unchanged.
+
+The by-agent table now shows only agents with at least 100 labeled PRs. Smaller
+groups gave intervals too wide to read.

@@ -24,6 +24,7 @@ from .attribution import at_least
 OUTCOMES = [
     ("merged_30d", "Merged within 30 days", "rate"),
     ("rework_14d", "Rework within 14 days", "rate"),
+    ("rework_linked_14d", "Fix that cites the PR, within 14 days", "rate"),
     ("reverted_30d", "Reverted within 30 days", "rate"),
     ("review_rounds", "Review rounds before merge", "count"),
     ("log_hours_to_merge", "Time from open to merge", "log"),
@@ -32,6 +33,7 @@ FINE = ("repo", "size", "type", "area")
 COARSE = ("repo", "size", "type")
 MIN_AGENT_PRS = 20  # pre-registered in HYPOTHESES.md
 BOOTSTRAP = 2000
+MIN_AGENT_ROW = 100  # agents with fewer labeled PRs are not broken out separately
 
 
 def eligible_repos(rows: list[dict], minimum: int = MIN_AGENT_PRS) -> set[str]:
@@ -159,7 +161,12 @@ def summarize(rows: list[dict], cutoff_iso: str) -> dict:
         "delegated": block(lambda r: r["mode"] == "delegated"),
         "assisted": block(lambda r: r["mode"] == "assisted"),
         "strong_labels_only": block(lambda r: at_least(r["tier"], "marker")),
-        "by_agent": {name: block(lambda r, n=name: r["agent"] == n) for name in agent_names},
+        "by_agent": {
+            name: block(lambda r, n=name: r["agent"] == n)
+            for name in agent_names
+            if sum(r["agent"] == name and r["repo"] in repos for r in rows) >= MIN_AGENT_ROW
+        },
+        "min_agent_row": MIN_AGENT_ROW,
         "per_repo": {
             repo: {
                 **{k: v for k, v in d.items() if k != "agents"},
