@@ -107,6 +107,8 @@ jobs:
 
   deploy:
     needs: analyze
+    # Run even when collection was skipped (reuse_run), as long as analyze succeeded.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
