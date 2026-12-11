@@ -107,8 +107,9 @@ jobs:
 
   deploy:
     needs: analyze
-    # Run even when collection was skipped (reuse_run), as long as analyze succeeded.
-    if: ${{ !failure() && !cancelled() }}
+    # Publish whenever analyze succeeded: after a reuse run (collection skipped) and also when
+    # one project's collection failed, since analyze then reports the projects that did collect.
+    if: ${{ !cancelled() && needs.analyze.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
