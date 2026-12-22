@@ -117,3 +117,20 @@ groups gave intervals too wide to read.
    main outcome, doesn't use this code.
 4. **The per-PR data was missing two columns:** delegated or assisted, and the
    cited-fix measure. Without them, readers couldn't check those results.
+
+### 2026-12-22: wider, corrected 95% intervals
+
+**The published 95% intervals were too narrow.** They came from resampling whole
+projects, which is known to understate uncertainty when there are few projects or
+when a few large ones carry most of the weight. We found this while testing the
+tool on small sets of projects. In simulations with the index's own project sizes,
+the intervals held the true value 90-92% of the time instead of 95%.
+
+From this date they come from leaving out one project at a time, with a margin that
+allows for uneven project sizes. In the same simulations they held the true value at
+least 94% of the time. The method was chosen and tested on simulated data, before
+seeing what it does to the real results.
+
+The estimates (the differences themselves) are calculated exactly as before. The
+2026-12-22 results were recalculated from the same data and the same cutoff. Older
+result files are kept as published, with the narrower intervals.

@@ -14,6 +14,9 @@ on:
       reuse_run:
         description: "Skip collection and reuse the data from this earlier run ID"
         default: ""
+      cutoff:
+        description: "With reuse_run: the data cutoff to use, e.g. the one in that run's results (UTC)"
+        default: ""
   push:
     branches: [main]
     paths: ["repos.txt", ".github/workflows/index.yml", "adi/**"]
@@ -93,16 +96,19 @@ jobs:
       - name: Attribution audit (for manual checking)
         run: adi audit --raw raw --samples 4
       - name: Analyze
-        run: adi analyze --raw raw --out site --expected repos.txt --posts posts | tee site-summary.txt
+        env:
+          CUTOFF: ${{ inputs.cutoff }}
+        run: adi analyze --raw raw --out site --expected repos.txt --posts posts ${CUTOFF:+--cutoff "$CUTOFF"} | tee site-summary.txt
       - name: Keep a dated copy of the results
         run: |
           mkdir -p results
-          cp site/summary.json "results/$(date -u +%F).json"
+          day=$(jq -r '.cutoff[:10]' site/summary.json)
+          cp site/summary.json "results/$day.json"
           cp site/summary.json results/latest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add results
-          git commit -m "Index results $(date -u +%F)" || echo "no changes"
+          git commit -m "Index results $day" || echo "no changes"
           git pull --rebase -q && git push || echo "::warning::could not push results"
       - uses: actions/upload-pages-artifact@v3
         with:
