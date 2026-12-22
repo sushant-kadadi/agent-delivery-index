@@ -192,11 +192,12 @@ def missing_note(summary: dict) -> str:
 
 
 INTERVAL_FROM_PROJECTS = (
-    "The 95% interval comes from resampling whole projects, so it shows how much the answer "
+    "The 95% interval comes from leaving out one project at a time, so it shows how much the answer "
     "could move with a different set of projects."
 )
 INTERVAL_FROM_PRS = (
-    "With so few projects, the 95% interval comes from the PRs inside them. It shows how much the "
+    "There are too few projects here, or one of them supplies most of the agent PRs, so the 95% "
+    "interval comes from the PRs inside them. It shows how much the "
     "number could move by chance here, and says nothing about other projects. It treats PRs as "
     "independent, so the true uncertainty is probably somewhat larger."
 )

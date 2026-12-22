@@ -1,6 +1,8 @@
 import random
 
-from adi.compare import matched_effect, summarize
+import pytest
+
+from adi.compare import _t95, matched_effect, summarize
 
 
 def synth(seed=1, effect=0.10, repos=8):
@@ -41,7 +43,7 @@ def synth(seed=1, effect=0.10, repos=8):
 
 def test_matching_recovers_planted_effect_when_naive_is_misleading():
     rows = synth()
-    e = matched_effect(rows, "rework_14d", seed=3, boot=400)
+    e = matched_effect(rows, "rework_14d")
     assert abs(e["effect"] - 0.10) < 0.04
     assert e["naive_diff"] < 0.02  # naive comparison hides the effect
     assert e["ci_low"] < e["effect"] < e["ci_high"]
@@ -49,7 +51,7 @@ def test_matching_recovers_planted_effect_when_naive_is_misleading():
 
 
 def test_no_effect_interval_covers_zero():
-    e = matched_effect(synth(seed=5, effect=0.0), "rework_14d", seed=3, boot=400)
+    e = matched_effect(synth(seed=5, effect=0.0), "rework_14d")
     assert e["ci_low"] < 0 < e["ci_high"]
 
 
@@ -76,7 +78,7 @@ def test_one_project_gets_an_interval_built_from_its_prs():
     e = matched_effect(synth(repos=1), "rework_14d")
     assert e["ci_basis"] == "prs"
     assert e["ci_low"] < e["effect"] < e["ci_high"]
-    assert matched_effect(synth(repos=3), "rework_14d", boot=50)["ci_basis"] == "projects"
+    assert matched_effect(synth(repos=3), "rework_14d")["ci_basis"] == "projects"
 
 
 def test_one_project_interval_is_right_about_95_percent_of_the_time():
@@ -137,3 +139,43 @@ def test_published_csv_has_every_outcome_and_grouping():
     from adi.report import CSV_FIELDS
 
     assert {key for key, _, _ in OUTCOMES} | {"group", "agent", "tier", "mode"} <= set(CSV_FIELDS)
+
+
+@pytest.mark.parametrize("df, expected", [(1, 12.706), (2, 4.303), (5, 2.571), (10, 2.228), (100, 1.984)])
+def test_t95_matches_the_published_table(df, expected):
+    assert _t95(df) == pytest.approx(expected, abs=0.001)
+
+
+def _projects(rng, sizes, spread):
+    """Projects whose true agent gaps differ around 0 by ``spread``. ``sizes``: (agent PRs, human PRs)."""
+    rows = []
+    for i, (agents, humans) in enumerate(sizes):
+        base, gap = rng.uniform(0.25, 0.6), rng.gauss(0, spread)
+        for group, n in (("agent", agents), ("human", humans)):
+            rate = base + (gap if group == "agent" else 0)
+            cell = {"repo": f"o/{i}", "size": "s", "type": "fix", "area": "src", "group": group}
+            rows += [{**cell, "rework_14d": int(rng.random() < rate)} for _ in range(n)]
+    return rows
+
+
+@pytest.mark.parametrize(
+    "sizes", [[(60, 120)] * 3, [(60, 120)] * 8, [(200, 300), (100, 200), (80, 150), (50, 100)]]
+)
+def test_intervals_hold_the_true_value(sizes):
+    """The old bootstrap held it about 64% of the time with 3 projects."""
+    rng = random.Random(1)
+    results = [matched_effect(_projects(rng, sizes, 0.03), "rework_14d") for _ in range(200)]
+    held = [r["ci_low"] <= 0 <= r["ci_high"] for r in results]
+    assert sum(held) / len(held) >= 0.92
+
+
+def test_one_dominant_project_uses_the_prs_inside():
+    rows = _projects(random.Random(2), [(900, 900), (25, 200), (25, 200)], 0)
+    e = matched_effect(rows, "rework_14d")
+    assert e["repos"] == 3 and e["ci_basis"] == "prs"
+
+
+def test_no_interval_when_almost_nothing_happened():
+    """Three projects without a single revert used to show a certain-looking 0.0 to 0.0."""
+    e = matched_effect(synth(repos=4), "reverted_30d")
+    assert e["effect"] == 0 and e["ci_low"] is None and "too few cases" in e["ci_note"]

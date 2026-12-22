@@ -133,17 +133,33 @@ shows how much the like-for-like comparison changes the picture.
 
 ## 5. Uncertainty
 
-95% intervals come from a cluster bootstrap with 2,000 draws that resamples
-whole projects. It answers "how much could this move with a different set of
-projects like these?". That is more conservative than resampling single PRs,
-because PRs within a project are not independent.
+Each 95% interval comes from leaving out one project at a time and measuring how
+far the answer moves (a jackknife over projects). It answers "how much could this
+move with a different set of projects like these?". That is more conservative than
+looking at single PRs, because PRs within a project are not independent.
 
-**One or two projects.** Whole projects can't be resampled when there are only
-one or two, for example when you run the tool on your own repository. The
-interval then comes from the PRs inside those projects: how much the agent PRs
+A few large projects supply much of the data, so the index carries the weight of
+only about 10 equally large projects. The margin allows for that with Student's t.
+Its degrees of freedom are the number of equally large projects that would carry
+the same weight, minus one.
+
+We checked the method by simulating projects with a known true difference: 3 to 8
+projects, equal and unequal, and the index's own project sizes. The intervals held
+the true value 94-99% of the time.
+
+**Before 2026-12-22,** intervals came from a cluster bootstrap that resampled whole
+projects. In the same kind of simulation it held the true value only 90-92% of the
+time at the index's size, 87% with 8 projects and 64% with 3. Older result files
+keep those narrower intervals. The estimates themselves were calculated the same way.
+
+**One or two projects.** Projects can't be compared with each other when there are
+only one or two, for example when you run the tool on your own repository. The same
+goes for a group where one project supplies most of the agent PRs (the weight of
+fewer than 2 equal projects). The interval then comes from the PRs inside those
+projects: how much the agent PRs
 vary, plus how much the human averages they are compared with vary. A human PR
 that is the comparison for many agent PRs counts for more. The report labels
-these intervals "1 project only" or "2 projects only".
+these intervals with the number of projects, such as "1 project only".
 
 This interval answers a narrower question: "how much could this number move by
 chance, here?" It says nothing about other projects. It also treats PRs as
