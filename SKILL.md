@@ -87,7 +87,7 @@ All in `summary.json`, under `all_agents`, `delegated`, `assisted` or `by_agent.
 | `effect` | Like-for-like gap, agents minus similar human PRs. `0.014` means 1.4 percentage points |
 | `naive_diff` | Raw gap. Show it only to explain how much the fair comparison changes the picture |
 | `ci_low`, `ci_high` | The 95% range for `effect` |
-| `ci_basis` | `prs` for one or two repositories, `projects` for three or more |
+| `ci_basis` | `projects`: how much the answer moves when a repository is left out. `prs`: used for one or two repositories, or when one supplies most of the agent PRs. It says nothing about other repositories |
 
 Choose the verdict by the first line that fits:
 
@@ -96,14 +96,12 @@ Choose the verdict by the first line that fits:
 2. **`ci_low` is null:** too few fixes to give a range. Report the counts and no verdict.
 3. **The range includes zero, or touches it:** the data can't tell. Give the range, so the user sees how big a
    difference is still possible.
-4. **Three to nine repositories:** the range is too narrow to rely on. In simulations it held the true value
-   about two times in three with 3 repositories, and fewer than nine in ten with 8. Run `analyze` on each repository alone and say whether they
-   agree. If they don't, the data can't tell.
-5. **The whole range is above or below zero:** agents had more, or fewer. Say it's a pattern in this data, not proof
+4. **The whole range is above or below zero:** agents had more, or fewer. Say it's a pattern in this data, not proof
    that agents caused it.
 
 What to expect from one repository: about 6 points either way with 1,000 pull requests in total, and 15 to 20 with
-300. A 2-point gap from one team is almost always too small to see.
+300. A 2-point gap from one team is almost always too small to see. With 3 to 5 repositories the range is often very
+wide. Then also run `analyze` on each one alone, and say whether they agree.
 
 ## Report format
 
