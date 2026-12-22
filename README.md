@@ -22,6 +22,8 @@ people in the same open-source projects, on DORA-style outcomes:
 
 **Report:** https://sushant-kadadi.github.io/agent-delivery-index
 
+**Read:** [One project made AI agents look terrible](https://sushant-kadadi.github.io/agent-delivery-index/posts/one-project-made-ai-agents-look-terrible.html) (December 22, 2026)
+
 ## What makes it trustworthy
 
 - **Like-for-like comparison.** Agents get easier work than people: more docs

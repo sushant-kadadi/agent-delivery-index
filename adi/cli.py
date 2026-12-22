@@ -44,7 +44,7 @@ def _analyze(args) -> int:
     rows = build_rows(prs, cutoff)
     expected = read_projects(args.expected) if args.expected else None
     summary = summarize(rows, cutoff.isoformat(), expected)
-    index = write_site(summary, rows, args.out)
+    index = write_site(summary, rows, args.out, args.posts)
     t = summary["totals"]
     print(f"{t['prs']} PRs, {t['agent']} agent, {t['human']} human, {t['automation']} automation")
     print(f"projects in comparison: {len(summary['included_repos'])} of {len(summary['per_repo'])}")
@@ -83,6 +83,7 @@ def main(argv=None) -> int:
     a.add_argument("--out", default="site")
     a.add_argument("--cutoff", help="ISO date; defaults to now")
     a.add_argument("--expected", help="file listing the projects that should have data, e.g. repos.txt")
+    a.add_argument("--posts", help="folder of .html posts to publish with the report and link from it")
     a.set_defaults(func=_analyze)
     au = sub.add_parser("audit", help="print attribution samples for manual checking")
     au.add_argument("--raw", default="data/raw")

@@ -6,7 +6,10 @@ import csv
 import html
 import json
 import math
+import re
+import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 from .compare import describe
 
@@ -199,7 +202,28 @@ INTERVAL_FROM_PRS = (
 )
 
 
-def render(summary: dict) -> str:
+def find_posts(posts_dir: str | Path) -> list[dict]:
+    """The title, date and file name of each post (.html) in a folder, newest first."""
+    posts = []
+    for path in sorted(Path(posts_dir).glob("*.html")):
+        text = path.read_text()
+        title = re.search(r"<title>(.*?)</title>", text, re.S)
+        date = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})"', text)
+        if not title or not date:
+            raise ValueError(f'{path} needs a <title> and a <time datetime="YYYY-MM-DD">')
+        # The title is already HTML in the post, so it is used as it stands.
+        posts.append({"file": path.name, "title": title[1].strip(), "date": date[1]})
+    return sorted(posts, key=lambda p: p["date"], reverse=True)
+
+
+def _posts_note(posts: list[dict]) -> str:
+    if not posts:
+        return ""
+    links = "<br>".join(f'<a href="posts/{quote(p["file"])}">{p["title"]}</a> ({p["date"]})' for p in posts)
+    return f"<p class=posts><b>Read:</b> {links}</p>"
+
+
+def render(summary: dict, posts: list[dict] | None = None) -> str:
     missing = missing_note(summary)
     basis = summary["all_agents"]["rework_14d"].get("ci_basis")
     t = summary["totals"]
@@ -226,20 +250,28 @@ def render(summary: dict) -> str:
         repo_url=REPO_URL,
         headline=html.escape(headline(summary)),
         missing=f"<p class=warn role=note><b>{html.escape(missing)}</b></p>" if missing else "",
+        posts=_posts_note(posts or []),
         interval_note=INTERVAL_FROM_PRS if basis == "prs" else INTERVAL_FROM_PROJECTS,
     )
 
 
-def write_site(summary: dict, rows: list[dict], out_dir: str | Path) -> Path:
+def write_site(
+    summary: dict, rows: list[dict], out_dir: str | Path, posts_dir: str | Path | None = None
+) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    posts = find_posts(posts_dir) if posts_dir else []
+    if posts:
+        (out / "posts").mkdir(exist_ok=True)
+    for post in posts:
+        shutil.copy(Path(posts_dir) / post["file"], out / "posts" / post["file"])
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
     with (out / "prs.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     index = out / "index.html"
-    index.write_text(render(summary))
+    index.write_text(render(summary, posts))
     return index
 
 
@@ -268,13 +300,14 @@ svg .zero{{stroke:var(--zero);stroke-width:1;stroke-dasharray:3 3}}svg .ci{{stro
 svg .pt{{fill:var(--ink);stroke:var(--bg);stroke-width:2}}
 a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:14px}}
 .warn{{border:1px solid var(--warn);border-left-width:5px;border-radius:8px;padding:12px 16px;margin:16px 0;max-width:820px}}
-.empty{{color:var(--muted)}}.headline{{font-size:20px;font-weight:600;max-width:820px;margin:20px 0 8px}}footer{{margin-top:48px;color:var(--muted);font-size:13px}}
+.empty{{color:var(--muted)}}.posts{{margin:0 0 16px}}.headline{{font-size:20px;font-weight:600;max-width:820px;margin:20px 0 8px}}footer{{margin-top:48px;color:var(--muted);font-size:13px}}
 .wrap{{overflow-x:auto}}
 </style></head><body><main>
 <h1>Agent Delivery Index</h1>
 <p class=lede>Do AI coding agents make software delivery less stable? Open, reproducible data comparing pull requests written by agents with comparable ones written by people in the same projects, on DORA-style outcomes.</p>
 {missing}
 <p class=headline>{headline}</p>
+{posts}
 <div class=stats>
 <div class=stat><b>{prs:,}</b><span>pull requests analyzed</span></div>
 <div class=stat><b>{agent:,}</b><span>agent-written or agent-assisted</span></div>
