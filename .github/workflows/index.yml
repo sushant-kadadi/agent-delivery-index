@@ -1,5 +1,6 @@
 # Builds the Agent Delivery Index: collects every project in repos.txt in
 # parallel, analyzes them together, and publishes the report to GitHub Pages.
+# To publish a new post without collecting again, run it by hand with reuse_run.
 name: Build index
 
 on:
@@ -92,7 +93,7 @@ jobs:
       - name: Attribution audit (for manual checking)
         run: adi audit --raw raw --samples 4
       - name: Analyze
-        run: adi analyze --raw raw --out site --expected repos.txt | tee site-summary.txt
+        run: adi analyze --raw raw --out site --expected repos.txt --posts posts | tee site-summary.txt
       - name: Keep a dated copy of the results
         run: |
           mkdir -p results
