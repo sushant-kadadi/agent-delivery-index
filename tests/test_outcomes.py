@@ -121,3 +121,41 @@ def test_linked_rework_needs_an_explicit_reference():
     assert rows[1]["rework_linked_14d"] == 1
     assert rows[3]["rework_linked_14d"] == 0 and rows[3]["rework_14d"] == 1
     assert rows[5]["rework_linked_14d"] == 0  # the citing PR isn't a fix
+
+
+def test_references_to_other_projects_do_not_count():
+    prs = [
+        mk(1, "Add parser", ["src/a.py"], 0, 1),
+        mk(2, "Add lexer", ["src/b.py"], 0, 1),
+        mk(3, "Clean up", ["src/c.py"], 1, 2, body="Reverts other/repo#1"),
+        mk(
+            4,
+            "Fix z",
+            ["src/d.py"],
+            1,
+            2,
+            body="See https://github.com/other/repo/pull/1 and https://github.com/o/r/pull/2",
+        ),
+    ]
+    rows = by_num(build_rows(prs, T0 + timedelta(days=60)))
+    assert rows[1]["reverted_30d"] == 0 and rows[1]["rework_linked_14d"] == 0
+    assert rows[2]["rework_linked_14d"] == 1  # the link to this project still counts
+
+
+def test_references_that_name_this_project_count():
+    prs = [
+        mk(1, "Add parser", ["src/a.py"], 0, 1),
+        mk(2, "Back out parser", ["src/a.py"], 1, 2, body="Reverts O/R#1"),
+    ]
+    assert by_num(build_rows(prs, T0 + timedelta(days=60)))[1]["reverted_30d"] == 1
+
+
+def test_revert_belongs_to_the_first_try_not_the_second():
+    prs = [
+        mk(1, "Add parser", ["src/a.py"], 0, 1),
+        mk(2, 'Revert "Add parser"', ["src/a.py"], 1, 2),
+        mk(3, "Add parser", ["src/a.py"], 2, 3),
+    ]
+    rows = by_num(build_rows(prs, T0 + timedelta(days=60)))
+    assert rows[1]["reverted_30d"] == 1
+    assert rows[3]["reverted_30d"] == 0

@@ -136,8 +136,19 @@ shows how much the like-for-like comparison changes the picture.
 95% intervals come from a cluster bootstrap with 2,000 draws that resamples
 whole projects. It answers "how much could this move with a different set of
 projects like these?". That is more conservative than resampling single PRs,
-because PRs within a project are not independent. With fewer than 3 projects,
-no interval is shown.
+because PRs within a project are not independent.
+
+**One or two projects.** Whole projects can't be resampled when there are only
+one or two, for example when you run the tool on your own repository. The
+interval then comes from the PRs inside those projects: how much the agent PRs
+vary, plus how much the human averages they are compared with vary. A human PR
+that is the comparison for many agent PRs counts for more. The report labels
+these intervals "1 project only" or "2 projects only".
+
+This interval answers a narrower question: "how much could this number move by
+chance, here?" It says nothing about other projects. It also treats PRs as
+independent, so the true uncertainty is probably somewhat larger. If fewer than
+5 PRs had an outcome, or fewer than 5 did not, no interval is shown for it.
 
 ## 6. Checks on the main result
 
@@ -149,7 +160,16 @@ no interval is shown.
 - **Minimum size:** projects with fewer than 20 labeled agent PRs are listed
   but left out of comparisons. This rule was set before collecting data.
 
-## 7. What is published
+## 7. Missing projects
+
+Collection retries temporary GitHub errors for about four minutes, then tries
+the whole project once more after ten. If a project still can't be collected,
+the report is published without it and says so at the top, and `summary.json`
+lists it under `missing_repos`. Results from an incomplete run should not be
+compared with complete ones, because a few large projects carry much of the
+weight. [`results/README.md`](results/README.md) lists the incomplete runs.
+
+## 8. What is published
 
 Every run publishes the report, every analyzed PR (`prs.csv`, with links back
 to GitHub) and all results (`summary.json`). A dated copy of the results is kept

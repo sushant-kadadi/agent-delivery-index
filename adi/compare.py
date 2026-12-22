@@ -11,6 +11,10 @@ have turned out if a person had written a comparable one".
 Uncertainty comes from a cluster bootstrap that resamples whole projects. That
 is deliberately conservative: it asks how much the answer would move with a
 different set of projects, not just different PRs.
+
+With only one or two projects that is impossible. The interval then comes from
+the PRs inside those projects (see ``_within_project_interval``). It answers a
+narrower question: how much could this number move by chance, here?
 """
 
 from __future__ import annotations
@@ -29,10 +33,14 @@ OUTCOMES = [
     ("review_rounds", "Review rounds before merge", "count"),
     ("log_hours_to_merge", "Time from open to merge", "log"),
 ]
+RATES = {key for key, _, kind in OUTCOMES if kind == "rate"}
 FINE = ("repo", "size", "type", "area")
 COARSE = ("repo", "size", "type")
 MIN_AGENT_PRS = 20  # pre-registered in HYPOTHESES.md
 BOOTSTRAP = 2000
+MIN_PROJECTS = 3  # fewer than this and the interval is built from PRs inside the projects
+MIN_CASES = 5  # a within-project rate needs at least this many PRs with and without the outcome
+MIN_CELL = 10  # human PRs needed to use a group's own spread instead of the pooled one
 MIN_AGENT_ROW = 100  # agents with fewer labeled PRs are not broken out separately
 
 
@@ -46,6 +54,57 @@ def eligible_repos(rows: list[dict], minimum: int = MIN_AGENT_PRS) -> set[str]:
 
 def _mean(xs: list[float]) -> float | None:
     return sum(xs) / len(xs) if xs else None
+
+
+def _within_project_interval(diffs, agent_cells, humans_fine, is_rate, agent_values):
+    """95% margin for the matched effect when there are too few projects to resample.
+
+    The effect is the mean of (agent PR - average of its matched human PRs), so its
+    uncertainty has two parts: how much the agent PRs vary, and how much the human
+    averages would vary. A human PR that serves as the comparison for many agent
+    PRs counts for more. PRs are treated as independent of each other.
+
+    Returns ``(low, high, note)``; low and high are None when there is too little to go on.
+    """
+    n = len(diffs)
+    if n < 2:
+        return None, None, "too few PRs for a margin of error"
+    # How many agent PRs each human group serves, at both levels of matching.
+    n_coarse: dict[tuple, int] = defaultdict(int)
+    coarse_values: dict[tuple, list[float]] = defaultdict(list)
+    for key, values in humans_fine.items():
+        n_coarse[key[: len(COARSE)]] += len(values)
+        coarse_values[key[: len(COARSE)]].extend(values)
+    used = []  # (weight of each human PR, its values, its coarse group)
+    for key, values in humans_fine.items():
+        c = key[: len(COARSE)]
+        w = agent_cells.get(key, 0) / len(values) + agent_cells.get(c, 0) / n_coarse[c]
+        if w:
+            used.append((w, values, c))
+
+    if is_rate:
+        seen = agent_values + [v for _, values, _ in used for v in values]
+        if min(sum(seen), len(seen) - sum(seen)) < MIN_CASES:
+            return None, None, "too few cases for a margin of error"
+
+    def spread(values):
+        m = _mean(values)
+        return sum((v - m) ** 2 for v in values)
+
+    groups = {c: coarse_values[c] for _, _, c in used}
+    dof = sum(len(v) - 1 for v in groups.values())
+    if dof < 1:
+        return None, None, "too few human PRs for a margin of error"
+    pooled = sum(spread(v) for v in groups.values()) / dof
+    variance = {c: spread(v) / (len(v) - 1) if len(v) >= MIN_CELL else pooled for c, v in groups.items()}
+
+    effect = _mean(diffs)
+    agent_part = sum((d - effect) ** 2 for d in diffs) * n / (n - 1)
+    human_part = sum(len(values) * w * w * variance[c] for w, values, c in used)
+    margin = 1.96 * math.sqrt(agent_part + human_part) / n
+    if margin == 0:
+        return None, None, "no variation to measure"
+    return effect - margin, effect + margin, None
 
 
 def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BOOTSTRAP):
@@ -70,13 +129,21 @@ def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BO
     agents = [r for r in use if r["group"] == "agent" and agent_filter(r)]
     per_repo: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])  # diff sum, n, agent sum
     matched = 0
+    diffs: list[float] = []
+    agent_values: list[float] = []
+    agent_cells: dict[tuple, int] = defaultdict(int)
     for r in agents:
-        ref = ref_fine.get(tuple(r[k] for k in FINE))
+        cell = tuple(r[k] for k in FINE)
+        ref = ref_fine.get(cell)
         if ref is None:
-            ref = ref_coarse.get(tuple(r[k] for k in COARSE))
+            cell = tuple(r[k] for k in COARSE)
+            ref = ref_coarse.get(cell)
         if ref is None:
             continue
         matched += 1
+        diffs.append(r[outcome] - ref)
+        agent_values.append(r[outcome])
+        agent_cells[cell] += 1
         acc = per_repo[r["repo"]]
         acc[0] += r[outcome] - ref
         acc[1] += 1
@@ -95,6 +162,8 @@ def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BO
         "effect": None,
         "ci_low": None,
         "ci_high": None,
+        "ci_basis": None,  # "projects" or "prs": what the interval is built from
+        "ci_note": None,  # why there is no interval, if there isn't one
         "agent_mean": None,
         "human_matched_mean": None,
     }
@@ -108,7 +177,7 @@ def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BO
     result["human_matched_mean"] = (a - d) / n
 
     keys = list(per_repo)
-    if len(keys) >= 3:
+    if len(keys) >= MIN_PROJECTS:
         rng = random.Random(seed)
         stats = []
         for _ in range(boot):
@@ -121,11 +190,19 @@ def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BO
         stats.sort()
         result["ci_low"] = stats[int(0.025 * boot)]
         result["ci_high"] = stats[int(0.975 * boot) - 1]
+        result["ci_basis"] = "projects"
+    else:
+        lo, hi, note = _within_project_interval(
+            diffs, agent_cells, humans_fine, outcome in RATES, agent_values
+        )
+        result.update(ci_low=lo, ci_high=hi, ci_note=note, ci_basis=None if lo is None else "prs")
     return result
 
 
-def summarize(rows: list[dict], cutoff_iso: str) -> dict:
+def summarize(rows: list[dict], cutoff_iso: str, expected: list[str] | None = None) -> dict:
+    """All results for the report. ``expected`` lists the projects that should have data."""
     repos = eligible_repos(rows)
+    collected = {r["repo"] for r in rows}
     agent_names = sorted({r["agent"] for r in rows if r["group"] == "agent" and r["repo"] in repos})
 
     def block(flt=None):
@@ -148,6 +225,7 @@ def summarize(rows: list[dict], cutoff_iso: str) -> dict:
         "cutoff": cutoff_iso,
         "outcomes": [{"key": k, "label": lab, "kind": kind} for k, lab, kind in OUTCOMES],
         "included_repos": sorted(repos),
+        "missing_repos": [r for r in expected or [] if r not in collected],
         "min_agent_prs": MIN_AGENT_PRS,
         "totals": {
             "prs": len(rows),

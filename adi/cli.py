@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,7 +12,7 @@ from .audit import audit
 from .collect import fetch_repo, read_jsonl, write_jsonl
 from .compare import describe, summarize
 from .outcomes import build_rows
-from .report import write_site
+from .report import _fmt_ci, missing_note, write_site
 
 
 def _collect(args) -> int:
@@ -20,6 +21,12 @@ def _collect(args) -> int:
     write_jsonl(prs, out)
     print(f"{args.repo}: {len(prs)} PRs -> {out}")
     return 0
+
+
+def read_projects(path: str | Path) -> list[str]:
+    """Project names from a repos.txt file: one owner/name per line, # for comments."""
+    lines = (line.strip() for line in Path(path).read_text().splitlines())
+    return [line for line in lines if line and not line.startswith("#")]
 
 
 def _analyze(args) -> int:
@@ -35,7 +42,8 @@ def _analyze(args) -> int:
         print(f"No data in {args.raw}", file=sys.stderr)
         return 1
     rows = build_rows(prs, cutoff)
-    summary = summarize(rows, cutoff.isoformat())
+    expected = read_projects(args.expected) if args.expected else None
+    summary = summarize(rows, cutoff.isoformat(), expected)
     index = write_site(summary, rows, args.out)
     t = summary["totals"]
     print(f"{t['prs']} PRs, {t['agent']} agent, {t['human']} human, {t['automation']} automation")
@@ -43,8 +51,12 @@ def _analyze(args) -> int:
     for o in summary["outcomes"]:
         e = summary["all_agents"][o["key"]]
         print(
-            f"  {o['label']:<28} {describe(e, o['kind']):>14}  (matched {e['matched_agent_prs']}/{e['agent_prs']})"
+            f"  {o['label']:<38} {describe(e, o['kind']):>15}  {_fmt_ci(e, o['kind'])}"
+            f"  (matched {e['matched_agent_prs']}/{e['agent_prs']})"
         )
+    if warning := missing_note(summary):
+        # The ::warning:: form shows up on the run's page in GitHub Actions.
+        print(f"::warning::{warning}" if os.environ.get("GITHUB_ACTIONS") else f"WARNING: {warning}")
     print(f"report -> {index}")
     return 0
 
@@ -70,6 +82,7 @@ def main(argv=None) -> int:
     a.add_argument("--raw", default="data/raw")
     a.add_argument("--out", default="site")
     a.add_argument("--cutoff", help="ISO date; defaults to now")
+    a.add_argument("--expected", help="file listing the projects that should have data, e.g. repos.txt")
     a.set_defaults(func=_analyze)
     au = sub.add_parser("audit", help="print attribution samples for manual checking")
     au.add_argument("--raw", default="data/raw")
