@@ -28,6 +28,7 @@ table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:ta
 th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;white-space:normal}
 thead th{font-size:14px;color:var(--muted)}tbody th{font-weight:400}
+.fix{border-left:3px solid var(--line);padding-left:14px;font-size:16px;margin-top:32px}
 footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
 </style></head><body><main>
 <nav><a href="../">Agent Delivery Index</a></nav>
@@ -47,16 +48,16 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
 <div class=wrap><table aria-describedby=cap>
 <thead><tr><th scope=col>Agent PRs</th><th scope=col>Raw gap</th><th scope=col>Like-for-like gap</th><th scope=col>95% range</th></tr></thead>
 <tbody>
-<tr><th scope=row>Handed to an agent</th><td>+11.2</td><td>+1.4</td><td>-0.9 to +4.3</td></tr>
-<tr><th scope=row>Written with an agent’s help</th><td>-1.0</td><td>+1.6</td><td>-0.2 to +4.1</td></tr>
-<tr><th scope=row>All</th><td>+1.9</td><td>+1.6</td><td>0.0 to +3.6</td></tr>
+<tr><th scope=row>Handed to an agent</th><td>+11.2</td><td>+1.4</td><td>-2.4 to +5.2</td></tr>
+<tr><th scope=row>Written with an agent’s help</th><td>-1.0</td><td>+1.6</td><td>-1.3 to +4.6</td></tr>
+<tr><th scope=row>All</th><td>+1.9</td><td>+1.6</td><td>-0.7 to +3.9</td></tr>
 </tbody></table></div>
-<p>The data can’t rule out “no difference”. But it’s close: for all agent PRs together, the range starts almost exactly at zero.</p>
+<p>The data can’t rule out “no difference”. It can’t rule out a small increase either.</p>
 <p>Siddhant Khare’s <a href="https://siddhantkhare.com/writing/what-happens-after-an-agent-pull-request-merges">study of 200 repositories</a> shows a similar pattern. His raw gap was 6.7 points. Within the same project it was 3.5, and among PRs of similar size it was 1.1.</p>
 <p>Not every study agrees. <a href="https://arxiv.org/abs/2609.26847">Researchers who checked follow-up fixes more strictly</a> found them on 3.7% of agent PRs and 2.3% of human ones. They compared within the same projects, but that figure doesn’t adjust for the size or type of change. Their data is also from the first half of 2025, so it covers older agents.</p>
 
 <h2>One result didn’t go away</h2>
-<p>I also used a stricter test: a later fix that names the original PR. For Claude Code, that happened to 7.7% of PRs, against 6.0% of comparable human ones. The gap is 1.7 points, with a range of 0.6 to 2.3, and it showed up in all four complete runs so far.</p>
+<p>I also used a stricter test: a later fix that names the original PR. For Claude Code, that happened to 7.7% of PRs, against 6.0% of comparable human ones. The gap is 1.7 points, with a range of 0.6 to 2.7, and it showed up in all four complete runs so far.</p>
 <p>I added this test after the first run and checked several agents, so it’s a lead to follow up, not a verdict.</p>
 
 <h2>What to be careful about</h2>
@@ -72,6 +73,7 @@ footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
 <p>Don’t judge agents on a raw rework rate. One busy repository can create the whole gap. Compare within the same repository, for changes of similar size and type.</p>
 <p>You can <a href="https://github.com/sushant-kadadi/agent-delivery-index#run-it-yourself">run the same comparison</a> on your own code. Expect a wide margin of error: in my simulations, about 6 points either way with 1,000 PRs, and 15 to 20 with 300. If a dashboard shows you a 2-point difference from one team, it probably can’t tell you anything yet.</p>
 <p>If you find a mistake, or your numbers look different, I’d like to hear about it.</p>
+<p class=fix><b>Correction, December 22:</b> the first version of this post gave 95% ranges that were too narrow. I’ve recalculated them from the same data with <a href="https://github.com/sushant-kadadi/agent-delivery-index/blob/main/METHODOLOGY.md#5-uncertainty">a better method</a>. The gaps haven’t changed. I also removed a line saying the range for all agent PRs starts almost exactly at zero, because the corrected one doesn’t.</p>
 </article>
 <footer>The index updates every week, so the <a href="../">live numbers</a> may differ from the ones here. The <a href="https://github.com/sushant-kadadi/agent-delivery-index/blob/main/results/2026-12-22.json">December 22 results</a> are saved on GitHub.</footer>
 </main></body></html>
