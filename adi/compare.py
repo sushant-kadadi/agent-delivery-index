@@ -8,20 +8,22 @@ directory when possible (coarsened exact matching). The effect reported is the
 average difference over matched agent PRs, i.e. "how would this agent change
 have turned out if a person had written a comparable one".
 
-Uncertainty comes from a cluster bootstrap that resamples whole projects. That
-is deliberately conservative: it asks how much the answer would move with a
-different set of projects, not just different PRs.
+Uncertainty comes from leaving out one project at a time and seeing how far the
+answer moves (see ``_between_projects_interval``). That is deliberately
+conservative: it asks how much the answer would change with a different set of
+projects, not just different PRs.
 
-With only one or two projects that is impossible. The interval then comes from
-the PRs inside those projects (see ``_within_project_interval``). It answers a
-narrower question: how much could this number move by chance, here?
+That is impossible with one or two projects, or when one project supplies most
+of the agent PRs. The interval then comes from the PRs inside the projects (see
+``_within_project_interval``). It answers a narrower question: how much could
+this number move by chance, here?
 """
 
 from __future__ import annotations
 
 import math
-import random
 from collections import defaultdict
+from functools import cache
 
 from .attribution import at_least
 
@@ -37,9 +39,9 @@ RATES = {key for key, _, kind in OUTCOMES if kind == "rate"}
 FINE = ("repo", "size", "type", "area")
 COARSE = ("repo", "size", "type")
 MIN_AGENT_PRS = 20  # pre-registered in HYPOTHESES.md
-BOOTSTRAP = 2000
 MIN_PROJECTS = 3  # fewer than this and the interval is built from PRs inside the projects
-MIN_CASES = 5  # a within-project rate needs at least this many PRs with and without the outcome
+MIN_EFFECTIVE_PROJECTS = 2  # the same, when unequal sizes leave the weight of fewer equal projects than this
+MIN_CASES = 5  # a rate needs at least this many PRs with and without the outcome to get an interval
 MIN_CELL = 10  # human PRs needed to use a group's own spread instead of the pooled one
 MIN_AGENT_ROW = 100  # agents with fewer labeled PRs are not broken out separately
 
@@ -56,8 +58,51 @@ def _mean(xs: list[float]) -> float | None:
     return sum(xs) / len(xs) if xs else None
 
 
+@cache
+def _t95(df: float) -> float:
+    """How many standard errors a 95% margin needs: Student's t, 12.7 at 1 degree of freedom, 1.96 at many."""
+    scale = 2 * math.exp(math.lgamma((df + 1) / 2) - math.lgamma(df / 2)) / math.sqrt(math.pi)
+    # With x = sqrt(df) * tan(angle), the density becomes cos(angle) ** (df - 1). Add it up to 95%.
+    steps = 20000
+    width = math.pi / 2 / steps
+    total = 0.0
+    for i in range(steps):
+        part = scale * width * math.cos((i + 0.5) * width) ** (df - 1)
+        if total + part >= 0.95:
+            return math.sqrt(df) * math.tan((i + (0.95 - total) / part) * width)
+        total += part
+    raise ValueError(f"no 95% margin for {df} degrees of freedom")
+
+
+def _effective_projects(per_repo: dict[str, list[float]]) -> float:
+    """How many equally large projects would carry the same weight. One huge project counts as about 1."""
+    n = sum(v[1] for v in per_repo.values())
+    return n * n / sum(v[1] ** 2 for v in per_repo.values())
+
+
+def _between_projects_interval(per_repo: dict[str, list[float]]):
+    """95% margin for the matched effect from how much it depends on each project.
+
+    Leave out each project in turn and see how far the effect moves (the jackknife). The more it
+    moves, the wider the margin. Student's t then widens it further when few projects carry the
+    weight, because the spread itself is uncertain. ``per_repo`` maps a project to
+    [sum of differences, number of matched agent PRs, ...].
+
+    Returns ``(low, high, note)`` like ``_within_project_interval``.
+    """
+    d = sum(v[0] for v in per_repo.values())
+    n = sum(v[1] for v in per_repo.values())
+    effect = d / n
+    moves = [(d - v[0]) / (n - v[1]) - effect for v in per_repo.values()]
+    error = math.sqrt(sum(m * m for m in moves))
+    if error < 1e-12:
+        return None, None, "no variation to measure"
+    margin = _t95(round(_effective_projects(per_repo) - 1, 3)) * error
+    return effect - margin, effect + margin, None
+
+
 def _within_project_interval(diffs, agent_cells, humans_fine, is_rate, agent_values):
-    """95% margin for the matched effect when there are too few projects to resample.
+    """95% margin for the matched effect when there are too few projects to compare with each other.
 
     The effect is the mean of (agent PR - average of its matched human PRs), so its
     uncertainty has two parts: how much the agent PRs vary, and how much the human
@@ -107,8 +152,8 @@ def _within_project_interval(diffs, agent_cells, humans_fine, is_rate, agent_val
     return effect - margin, effect + margin, None
 
 
-def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BOOTSTRAP):
-    """Average effect on matched agent PRs, with a cluster-bootstrap 95% interval."""
+def matched_effect(rows, outcome, agent_filter=None, repos=None):
+    """Average effect on matched agent PRs, with a 95% interval."""
     agent_filter = agent_filter or (lambda r: True)
     use = [
         r
@@ -176,26 +221,19 @@ def matched_effect(rows, outcome, agent_filter=None, repos=None, seed=7, boot=BO
     result["agent_mean"] = a / n
     result["human_matched_mean"] = (a - d) / n
 
-    keys = list(per_repo)
-    if len(keys) >= MIN_PROJECTS:
-        rng = random.Random(seed)
-        stats = []
-        for _ in range(boot):
-            dd = nn = 0.0
-            for _k in keys:
-                v = per_repo[keys[rng.randrange(len(keys))]]
-                dd += v[0]
-                nn += v[1]
-            stats.append(dd / nn)
-        stats.sort()
-        result["ci_low"] = stats[int(0.025 * boot)]
-        result["ci_high"] = stats[int(0.975 * boot) - 1]
-        result["ci_basis"] = "projects"
+    if len(per_repo) >= MIN_PROJECTS and _effective_projects(per_repo) >= MIN_EFFECTIVE_PROJECTS:
+        basis = "projects"
+        seen = agent_values + humans_all
+        if outcome in RATES and min(sum(seen), len(seen) - sum(seen)) < MIN_CASES:
+            lo, hi, note = None, None, "too few cases for a margin of error"
+        else:
+            lo, hi, note = _between_projects_interval(per_repo)
     else:
+        basis = "prs"
         lo, hi, note = _within_project_interval(
             diffs, agent_cells, humans_fine, outcome in RATES, agent_values
         )
-        result.update(ci_low=lo, ci_high=hi, ci_note=note, ci_basis=None if lo is None else "prs")
+    result.update(ci_low=lo, ci_high=hi, ci_note=note, ci_basis=None if lo is None else basis)
     return result
 
 

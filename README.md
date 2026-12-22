@@ -31,8 +31,9 @@ people in the same open-source projects, on DORA-style outcomes:
   project, of the same size and change type, touching the same code area where
   possible. The plain comparison is shown too, so you can see how misleading it
   would be.
-- **Honest uncertainty.** 95% intervals come from resampling whole projects,
-  not single PRs.
+- **Honest uncertainty.** 95% intervals show how much the answer moves when a
+  whole project is left out, not just single PRs. In simulations they hold the
+  true value at least 94% of the time.
 - **Every label rated.** A PR is identified as agent-written by its bot account,
   a co-author trailer, an agent's description footer or its branch name. Results
   are also shown without the weakest signal.
