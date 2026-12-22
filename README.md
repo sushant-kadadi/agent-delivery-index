@@ -14,7 +14,7 @@ people in the same open-source projects, on DORA-style outcomes:
 
 | Outcome | Question |
 |---|---|
-| **Rework within 14 days** | Did the change need a follow-up fix? (DORA's rework rate) |
+| **Rework within 14 days** | Did the change need a follow-up fix? (Based on DORA's rework rate, but measured on PRs, not deployments) |
 | Reverted within 30 days | Was it rolled back? |
 | Merged within 30 days | Did it land at all? |
 | Review rounds | How much reviewer effort did it take? |

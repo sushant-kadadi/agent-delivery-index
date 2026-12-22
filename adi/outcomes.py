@@ -33,9 +33,9 @@ MERGE_DAYS = 30
 FIX_TITLE = re.compile(r"\b(fix(es|ed)?|bug|regression|hotfix|hot-fix|revert|broken|crash)\b", re.I)
 FIX_LABEL = re.compile(r"(bug|regression|hotfix|kind/bug|type: ?bug|fix)", re.I)
 REVERT_TITLE = re.compile(r'^\s*revert\s+"(.+)"\s*$', re.I | re.S)
-REVERTS_PR = re.compile(r"\breverts?\s+(?:[\w.-]+/[\w.-]+)?#(\d+)\b", re.I)
+REVERTS_PR = re.compile(r"\breverts?\s+([\w.-]+/[\w.-]+)?#(\d+)\b", re.I)
 PR_REF = re.compile(r"(?<![\w/])#(\d+)\b")
-PR_URL = re.compile(r"github\.com/[\w.-]+/[\w.-]+/pull/(\d+)")
+PR_URL = re.compile(r"github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)", re.I)
 REVERTS_SHA = re.compile(r"this reverts commit ([0-9a-f]{7,40})", re.I)
 
 # Files that change all the time for unrelated reasons. They don't count as
@@ -98,6 +98,11 @@ def is_fix(pr: dict) -> bool:
     return bool(FIX_TITLE.search(pr["title"]) or any(FIX_LABEL.search(lb) for lb in pr.get("labels", [])))
 
 
+def _local_numbers(pairs: list[tuple[str, str]], repo: str) -> set[int]:
+    """PR numbers from (repo, number) references that point at ``repo``. No repo means this one."""
+    return {int(n) for named, n in pairs if not named or named.lower() == repo.lower()}
+
+
 def build_rows(prs: list[dict], cutoff: datetime) -> list[dict]:
     """One row per PR with attribution, strata and outcomes."""
     by_repo: dict[str, list[dict]] = defaultdict(list)
@@ -123,7 +128,9 @@ def _repo_rows(repo: str, prs: list[dict], cutoff: datetime) -> list[dict]:
                 fixes_by_file[f].append((when, p["number"]))
 
     # Which PRs were reverted, and when.
-    by_title = {p["title"].strip().lower(): p for p in merged}
+    by_title: dict[str, list[dict]] = defaultdict(list)  # oldest first; titles can repeat
+    for p in merged:
+        by_title[p["title"].strip().lower()].append(p)
     by_sha: dict[str, dict] = {}
     for p in merged:
         for sha in [p.get("merge_commit"), *p.get("commit_shas", [])]:
@@ -137,30 +144,31 @@ def _repo_rows(repo: str, prs: list[dict], cutoff: datetime) -> list[dict]:
         if attrs[f["number"]].group == "automation" or not is_fix(f):
             continue
         text = f["title"] + "\n" + f["body"] + "\n" + "\n".join(f.get("commit_messages", []))
-        refs = {int(n) for n in PR_REF.findall(text)} | {
-            int(n) for n in PR_URL.findall(text) if f"/{repo}/" in text
-        }
+        refs = {int(n) for n in PR_REF.findall(text)} | _local_numbers(PR_URL.findall(text), repo)
         when = parse_ts(f["merged_at"])
         for n in refs:
             if n != f["number"] and n in by_number:
                 linked_fix_at[n].append(when)
     reverted_at: dict[int, datetime] = {}
     for r in merged:
+        when = parse_ts(r["merged_at"])
         targets: list[dict] = []
         m = REVERT_TITLE.match(r["title"])
-        if m and m.group(1).strip().lower() in by_title:
-            targets.append(by_title[m.group(1).strip().lower()])
+        if m:
+            # A change can be merged, reverted and merged again under one title. The revert
+            # undoes the latest one merged before it, not the later second try.
+            same = by_title.get(m.group(1).strip().lower(), [])
+            targets.extend([p for p in same if parse_ts(p["merged_at"]) < when][-1:])
         text = r["body"] + "\n" + "\n".join(r.get("commit_messages", []))
-        for num in REVERTS_PR.findall(text):
-            if int(num) in by_number:
-                targets.append(by_number[int(num)])
+        for num in _local_numbers(REVERTS_PR.findall(text), repo):
+            if num in by_number:
+                targets.append(by_number[num])
         for sha in REVERTS_SHA.findall(text):
             hit = by_sha.get(sha) or next((p for s, p in by_sha.items() if s.startswith(sha)), None)
             if hit:
                 targets.append(hit)
-        when = parse_ts(r["merged_at"])
         for t in targets:
-            if t["number"] != r["number"] and t.get("merged_at"):
+            if t["number"] != r["number"] and t.get("merged_at") and parse_ts(t["merged_at"]) < when:
                 prev = reverted_at.get(t["number"])
                 reverted_at[t["number"]] = min(prev, when) if prev else when
 

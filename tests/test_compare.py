@@ -130,3 +130,10 @@ def test_missing_projects_are_named_at_the_top_of_the_report():
 def test_no_interval_when_nothing_varies():
     e = matched_effect(synth(repos=1), "review_rounds")
     assert e["ci_low"] is None and e["ci_note"] == "no variation to measure"
+
+
+def test_published_csv_has_every_outcome_and_grouping():
+    from adi.compare import OUTCOMES
+    from adi.report import CSV_FIELDS
+
+    assert {key for key, _, _ in OUTCOMES} | {"group", "agent", "tier", "mode"} <= set(CSV_FIELDS)

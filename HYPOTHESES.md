@@ -92,7 +92,7 @@ Two more changes after the first run, both disclosed here:
 The by-agent table now shows only agents with at least 100 labeled PRs. Smaller
 groups gave intervals too wide to read.
 
-### 2026-12-22: incomplete runs and results for one project
+### 2026-12-22: incomplete runs, results for one project and counting fixes
 
 1. **Two published runs were missing projects, and the report didn't say so.**
    The 2026-12-11 run had no data for `microsoft/vscode` and `BerriAI/litellm`,
@@ -103,3 +103,17 @@ groups gave intervals too wide to read.
 2. **Runs on one or two projects now show an interval.** It is built from the
    PRs inside those projects, and labeled that way. Results for three or more
    projects are calculated exactly as before.
+3. **Three counting errors are fixed.** An outside review of the code pointed to
+   the first two, and tests confirmed all three. They were fixed without seeing
+   how they change the results.
+   - "Reverts other/repo#12" counted as a revert of this project's #12.
+   - A fix that linked to another project's PR could count as a fix of the PR
+     with the same number here.
+   - When a change was merged, reverted and merged again under the same title,
+     the revert was pinned on the second try instead of the first.
+
+   The definitions of the outcomes haven't changed. Reverts and the cited-fix
+   measure may shift slightly from earlier runs. "Rework within 14 days", the
+   main outcome, doesn't use this code.
+4. **The per-PR data was missing two columns:** delegated or assisted, and the
+   cited-fix measure. Without them, readers couldn't check those results.
