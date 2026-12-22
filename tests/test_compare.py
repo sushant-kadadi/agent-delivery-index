@@ -70,3 +70,63 @@ def test_headline_states_direction_and_verdict():
     h = headline(s)
     assert "more often" in h and "real increase" in h
     assert "Agent Delivery Index" in render(s)
+
+
+def test_one_project_gets_an_interval_built_from_its_prs():
+    e = matched_effect(synth(repos=1), "rework_14d")
+    assert e["ci_basis"] == "prs"
+    assert e["ci_low"] < e["effect"] < e["ci_high"]
+    assert matched_effect(synth(repos=3), "rework_14d", boot=50)["ci_basis"] == "projects"
+
+
+def test_one_project_interval_is_right_about_95_percent_of_the_time():
+    planted = 0.10
+    hits = 0
+    for seed in range(300):
+        e = matched_effect(synth(seed=seed, effect=planted, repos=1), "rework_14d")
+        hits += e["ci_low"] <= planted <= e["ci_high"]
+    assert hits / 300 > 0.92
+
+
+def test_one_project_interval_narrows_with_more_prs():
+    def width(rows):
+        e = matched_effect(rows, "rework_14d")
+        return e["ci_high"] - e["ci_low"]
+
+    big = [{**r, "repo": "o/one"} for r in synth(repos=8)]
+    assert width(big) < 0.6 * width(synth(repos=1))
+
+
+def test_no_interval_when_the_outcome_almost_never_happens():
+    rows = synth(repos=1)
+    for i, r in enumerate(rows):
+        r["reverted_30d"] = int(i < 3)
+    e = matched_effect(rows, "reverted_30d")
+    assert e["ci_low"] is None and "too few cases" in e["ci_note"]
+
+
+def test_one_project_report_says_it_covers_one_project():
+    from adi.report import headline, render
+
+    s = summarize(synth(repos=1), "2026-12-01T00:00:00+00:00")
+    assert headline(s).endswith("This covers 1 project only.")
+    page = render(s)
+    assert "(1 project only)" in page and "says nothing about other projects" in page
+
+
+def test_missing_projects_are_named_at_the_top_of_the_report():
+    from adi.report import render
+
+    rows = synth(repos=4)
+    s = summarize(rows, "2026-12-01T00:00:00+00:00", expected=["o/r0", "o/r1", "o/r2", "o/r3", "o/gone"])
+    assert s["missing_repos"] == ["o/gone"]
+    page = render(s)
+    assert page.index("Incomplete run: no data for o/gone") < page.index("<p class=headline>")
+
+    complete = summarize(rows, "2026-12-01T00:00:00+00:00", expected=["o/r0", "o/r1", "o/r2", "o/r3"])
+    assert complete["missing_repos"] == [] and "Incomplete run" not in render(complete)
+
+
+def test_no_interval_when_nothing_varies():
+    e = matched_effect(synth(repos=1), "review_rounds")
+    assert e["ci_low"] is None and e["ci_note"] == "no variation to measure"

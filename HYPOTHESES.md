@@ -91,3 +91,15 @@ Two more changes after the first run, both disclosed here:
 
 The by-agent table now shows only agents with at least 100 labeled PRs. Smaller
 groups gave intervals too wide to read.
+
+### 2026-12-22: incomplete runs and results for one project
+
+1. **Two published runs were missing projects, and the report didn't say so.**
+   The 2026-12-11 run had no data for `microsoft/vscode` and `BerriAI/litellm`,
+   and the 2026-12-21 run had none for `PostHog/posthog`. Collection failed;
+   nobody chose to drop them. Collection now retries, and the report names any
+   project that is still missing. The older result files are kept as published
+   and listed in `results/README.md`. The complete runs are the ones to cite.
+2. **Runs on one or two projects now show an interval.** It is built from the
+   PRs inside those projects, and labeled that way. Results for three or more
+   projects are calculated exactly as before.

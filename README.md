@@ -55,6 +55,10 @@ open site/index.html
 To measure your own organization's repositories, point `adi collect` at them.
 The same comparison tells you whether agents are adding rework in your code.
 
+One repository is enough if it has at least 20 labeled agent PRs. The margin of
+error then describes that repository only, and will often be wide. See
+[Uncertainty](METHODOLOGY.md#5-uncertainty).
+
 ## How it runs
 
 [`.github/workflows/index.yml`](.github/workflows/index.yml) runs every Monday.

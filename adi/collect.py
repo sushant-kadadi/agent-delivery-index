@@ -7,6 +7,7 @@ keeps a 90-day window for a busy project to a few dozen requests.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -17,6 +18,18 @@ from pathlib import Path
 
 API = "https://api.github.com/graphql"
 BODY_LIMIT = 4000  # characters kept from each PR description
+MAX_FAILURES = 8  # consecutive temporary errors before giving up on a project (about 4 minutes)
+
+# Errors that usually clear up if we ask again: cut or refused connections and unreadable replies.
+TEMPORARY_ERRORS = (
+    urllib.error.URLError,
+    http.client.HTTPException,
+    ConnectionError,
+    TimeoutError,
+    json.JSONDecodeError,
+)
+# GitHub reports these GraphQL errors for requests that are wrong, so asking again can't help.
+PERMANENT_GRAPHQL = {"NOT_FOUND", "FORBIDDEN", "INSUFFICIENT_SCOPES", "UNPROCESSABLE"}
 
 QUERY = """
 query($owner: String!, $name: String!, $cursor: String, $size: Int!) {
@@ -50,6 +63,25 @@ def _token() -> str:
     if not tok:
         raise GitHubError("Set GITHUB_TOKEN (or ADI_TOKEN) to call the GitHub API.")
     return tok
+
+
+def _is_temporary(exc: Exception) -> bool:
+    """True if the same request may work later. HTTP 4xx means the request itself is refused."""
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code == 403:  # also used for "slow down"; a plain refusal has no such header
+            headers = exc.headers or {}
+            return bool(headers.get("Retry-After")) or headers.get("X-RateLimit-Remaining") == "0"
+        return exc.code >= 500 or exc.code in (408, 429)
+    return True
+
+
+def _backoff(failures: int, exc: Exception | None = None) -> float:
+    """Seconds to wait: what GitHub asks for, else 2, 4, 8 ... up to 60."""
+    headers = getattr(exc, "headers", None) or {}
+    try:
+        return min(float(headers.get("Retry-After")), 900)
+    except (TypeError, ValueError):
+        return min(2**failures, 60)
 
 
 def _post(payload: dict, token: str) -> dict:
@@ -116,25 +148,36 @@ def fetch_repo(
     out: list[dict] = []
     cursor, size, failures = None, 30, 0
     while len(out) < max_prs:
+        problem: Exception | None = None
         try:
             data = post(
                 {"query": QUERY, "variables": {"owner": owner, "name": name, "cursor": cursor, "size": size}},
                 token,
             )
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
-            failures += 1
-            if failures > 6:
-                raise GitHubError(f"{repo}: giving up after repeated errors ({exc})") from exc
-            size = max(5, size // 2)  # big pages can time out on busy repos
-            log(f"  retrying {repo} with page size {size} after: {exc}")
-            time.sleep(2 * failures)
-            continue
-        if data.get("errors"):
-            msg = "; ".join(e.get("message", "") for e in data["errors"])
+        except TEMPORARY_ERRORS as exc:
+            if not _is_temporary(exc):
+                raise GitHubError(f"{repo}: GitHub refused the request ({exc})") from exc
+            problem = exc
+        else:
+            errors = data.get("errors") or []
+            msg = "; ".join(e.get("message", "") for e in errors)
+            if any(e.get("type") in PERMANENT_GRAPHQL for e in errors):
+                raise GitHubError(f"{repo}: {msg}")
             if "rate limit" in msg.lower():
+                log(f"  rate limited on {repo}, waiting 60s")
                 time.sleep(60)
                 continue
-            raise GitHubError(f"{repo}: {msg}")
+            if errors or not (data.get("data") or {}).get("repository"):
+                # Usually a query timeout on GitHub's side, sent back with a success status.
+                problem = GitHubError(msg or "empty reply")
+        if problem is not None:
+            failures += 1
+            if failures > MAX_FAILURES:
+                raise GitHubError(f"{repo}: giving up after repeated errors ({problem})") from problem
+            size = max(5, size // 2)  # big pages can time out on busy repos
+            log(f"  retrying {repo} with page size {size} after: {problem}")
+            time.sleep(_backoff(failures, problem))
+            continue
         failures = 0
         rate = data["data"].get("rateLimit") or {}
         if rate.get("remaining", 1000) < 50:

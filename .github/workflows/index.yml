@@ -43,7 +43,7 @@ jobs:
     needs: plan
     if: ${{ !inputs.reuse_run }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: 6
@@ -63,7 +63,9 @@ jobs:
         run: |
           slug=$(echo "${{ matrix.repo }}" | tr '/' '_')
           echo "SLUG=$slug" >> "$GITHUB_ENV"
-          adi collect "${{ matrix.repo }}" --days "${{ inputs.days || '120' }}" --out "raw/$slug.jsonl"
+          collect() { adi collect "${{ matrix.repo }}" --days "${{ inputs.days || '120' }}" --out "raw/$slug.jsonl"; }
+          # adi retries short errors itself. A longer GitHub outage gets one more full try.
+          collect || { echo "::warning::${{ matrix.repo }} failed, trying again in 10 minutes"; sleep 600; collect; }
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ env.SLUG }}
@@ -90,7 +92,7 @@ jobs:
       - name: Attribution audit (for manual checking)
         run: adi audit --raw raw --samples 4
       - name: Analyze
-        run: adi analyze --raw raw --out site | tee site-summary.txt
+        run: adi analyze --raw raw --out site --expected repos.txt | tee site-summary.txt
       - name: Keep a dated copy of the results
         run: |
           mkdir -p results
@@ -108,7 +110,7 @@ jobs:
   deploy:
     needs: analyze
     # Publish whenever analyze succeeded: after a reuse run (collection skipped) and also when
-    # one project's collection failed, since analyze then reports the projects that did collect.
+    # one project's collection failed. The report then says at the top which projects are missing.
     if: ${{ !cancelled() && needs.analyze.result == 'success' }}
     runs-on: ubuntu-latest
     environment:

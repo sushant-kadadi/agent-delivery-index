@@ -44,12 +44,20 @@ HELP = {
 def _fmt_ci(eff: dict, kind: str) -> str:
     lo, hi = eff.get("ci_low"), eff.get("ci_high")
     if lo is None or hi is None:
-        return "interval needs 3+ projects"
+        return eff.get("ci_note") or "no interval"
     if kind == "rate":
-        return f"95% interval {lo * 100:+.1f} to {hi * 100:+.1f} pts"
-    if kind == "log":
-        return f"95% interval {math.exp(lo):.2f}x to {math.exp(hi):.2f}x"
-    return f"95% interval {lo:+.2f} to {hi:+.2f}"
+        text = f"95% interval {lo * 100:+.1f} to {hi * 100:+.1f} pts"
+    elif kind == "log":
+        text = f"95% interval {math.exp(lo):.2f}x to {math.exp(hi):.2f}x"
+    else:
+        text = f"95% interval {lo:+.2f} to {hi:+.2f}"
+    if eff.get("ci_basis") == "prs":
+        text += f" ({_projects(eff['repos'])} only)"
+    return text
+
+
+def _projects(n: int) -> str:
+    return "1 project" if n == 1 else f"{n} projects"
 
 
 def _level(eff: dict, kind: str, key: str) -> str:
@@ -151,22 +159,47 @@ def headline(summary: dict) -> str:
     pts = e["effect"] * 100
     lo, hi = e.get("ci_low"), e.get("ci_high")
     if lo is None:
-        verdict = "too few projects to estimate uncertainty yet"
+        verdict = e.get("ci_note") or "no margin of error available"
     elif lo > 0:
         verdict = "a real increase, by this data"
     elif hi < 0:
         verdict = "a real decrease, by this data"
     else:
         verdict = "within the range of no difference"
+    scope = f" This covers {_projects(e['repos'])} only." if e.get("ci_basis") == "prs" else ""
     direction = "more" if pts >= 0 else "less"
     return (
         f"Merged agent PRs needed a follow-up fix {abs(pts):.1f} percentage points {direction} often "
         f"than comparable human PRs ({e['agent_mean'] * 100:.1f}% vs {e['human_matched_mean'] * 100:.1f}%, "
-        f"{e['matched_agent_prs']:,} agent PRs): {verdict}."
+        f"{e['matched_agent_prs']:,} agent PRs): {verdict}.{scope}"
     )
 
 
+def missing_note(summary: dict) -> str:
+    """Plain warning when projects are missing from this run, else an empty string."""
+    missing = summary.get("missing_repos") or []
+    if not missing:
+        return ""
+    return (
+        f"Incomplete run: no data for {', '.join(missing)}. The results below leave "
+        f"{'it' if len(missing) == 1 else 'them'} out, so don't compare them with complete runs."
+    )
+
+
+INTERVAL_FROM_PROJECTS = (
+    "The 95% interval comes from resampling whole projects, so it shows how much the answer "
+    "could move with a different set of projects."
+)
+INTERVAL_FROM_PRS = (
+    "With so few projects, the 95% interval comes from the PRs inside them. It shows how much the "
+    "number could move by chance here, and says nothing about other projects. It treats PRs as "
+    "independent, so the true uncertainty is probably somewhat larger."
+)
+
+
 def render(summary: dict) -> str:
+    missing = missing_note(summary)
+    basis = summary["all_agents"]["rework_14d"].get("ci_basis")
     t = summary["totals"]
     tiers = ", ".join(f"{k} {v:,}" for k, v in sorted(t["by_tier"].items(), key=lambda kv: -kv[1]))
     outs = summary["outcomes"]
@@ -190,6 +223,8 @@ def render(summary: dict) -> str:
         repos=_repos_table(summary),
         repo_url=REPO_URL,
         headline=html.escape(headline(summary)),
+        missing=f"<p class=warn role=note><b>{html.escape(missing)}</b></p>" if missing else "",
+        interval_note=INTERVAL_FROM_PRS if basis == "prs" else INTERVAL_FROM_PROJECTS,
     )
 
 
@@ -212,8 +247,8 @@ TEMPLATE = """<!doctype html>
 <title>Agent Delivery Index</title>
 <meta name=description content="Open data on whether AI coding agents make software delivery less stable, comparing agent and human pull requests on DORA outcomes.">
 <style>
-:root{{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--card:#f6f8fa;--ink:#0969da;--zero:#818b98}}
-@media (prefers-color-scheme:dark){{:root{{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--card:#151b23;--ink:#4493f8;--zero:#656c76}}}}
+:root{{--bg:#fff;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;--card:#f6f8fa;--ink:#0969da;--zero:#818b98;--warn:#9a6700}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#0d1117;--fg:#e6edf3;--muted:#9198a1;--line:#3d444d;--card:#151b23;--ink:#4493f8;--zero:#656c76;--warn:#d29922}}}}
 *{{box-sizing:border-box}}body{{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}}
 main{{max-width:1100px;margin:0 auto;padding:32px 20px 64px}}
 h1{{font-size:30px;margin:0 0 4px}}h2{{font-size:20px;margin:40px 0 8px}}h3{{font-size:16px;margin:24px 0 4px}}
@@ -230,11 +265,13 @@ svg.iv{{width:320px;max-width:100%;height:34px}}
 svg .zero{{stroke:var(--zero);stroke-width:1;stroke-dasharray:3 3}}svg .ci{{stroke:var(--ink);stroke-width:2;stroke-linecap:round}}
 svg .pt{{fill:var(--ink);stroke:var(--bg);stroke-width:2}}
 a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:14px}}
+.warn{{border:1px solid var(--warn);border-left-width:5px;border-radius:8px;padding:12px 16px;margin:16px 0;max-width:820px}}
 .empty{{color:var(--muted)}}.headline{{font-size:20px;font-weight:600;max-width:820px;margin:20px 0 8px}}footer{{margin-top:48px;color:var(--muted);font-size:13px}}
 .wrap{{overflow-x:auto}}
 </style></head><body><main>
 <h1>Agent Delivery Index</h1>
 <p class=lede>Do AI coding agents make software delivery less stable? Open, reproducible data comparing pull requests written by agents with comparable ones written by people in the same projects, on DORA-style outcomes.</p>
+{missing}
 <p class=headline>{headline}</p>
 <div class=stats>
 <div class=stat><b>{prs:,}</b><span>pull requests analyzed</span></div>
@@ -243,7 +280,7 @@ a{{color:var(--ink)}}.note{{background:var(--card);border:1px solid var(--line);
 <div class=stat><b>{included} of {projects}</b><span>projects in the comparison</span></div>
 <div class=stat><b>{cutoff}</b><span>data cutoff</span></div>
 </div>
-<p class=note><b>How to read this.</b> Each agent PR is compared with human PRs from the same project of the same size and change type, touching the same part of the code where possible. The main number is the average difference. The 95% interval comes from resampling whole projects, so it shows how much the answer could move with a different set of projects. An interval that crosses the dashed line means the data can't rule out "no difference". The unmatched difference is shown only to illustrate how much the like-for-like comparison changes the picture.</p>
+<p class=note><b>How to read this.</b> Each agent PR is compared with human PRs from the same project of the same size and change type, touching the same part of the code where possible. The main number is the average difference. {interval_note} An interval that crosses the dashed line means the data can't rule out "no difference". The unmatched difference is shown only to illustrate how much the like-for-like comparison changes the picture.</p>
 
 <h2>All agents vs comparable human PRs</h2>
 <div class=wrap>{main}</div>
