@@ -62,6 +62,18 @@ One repository is enough if it has at least 20 labeled agent PRs. The margin of
 error then describes that repository only, and will often be wide. See
 [Uncertainty](METHODOLOGY.md#5-uncertainty).
 
+## Use it from your AI agent
+
+[`SKILL.md`](SKILL.md) teaches Claude Code, and other agents that read the
+[Agent Skills](https://agentskills.io) format, to run the comparison and explain
+it without overclaiming. For Claude Code:
+
+```bash
+git clone https://github.com/sushant-kadadi/agent-delivery-index ~/.claude/skills/agent-delivery-index
+```
+
+Then ask: *"Are AI agents adding rework in acme/api and acme/web?"*
+
 ## How it runs
 
 [`.github/workflows/index.yml`](.github/workflows/index.yml) runs every Monday.
