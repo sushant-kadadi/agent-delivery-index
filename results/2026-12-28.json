@@ -1,0 +1,1281 @@
+{
+  "cutoff": "2026-12-28T11:07:53.434321+00:00",
+  "outcomes": [
+    {
+      "key": "merged_30d",
+      "label": "Merged within 30 days",
+      "kind": "rate"
+    },
+    {
+      "key": "rework_14d",
+      "label": "Rework within 14 days",
+      "kind": "rate"
+    },
+    {
+      "key": "rework_linked_14d",
+      "label": "Fix that cites the PR, within 14 days",
+      "kind": "rate"
+    },
+    {
+      "key": "reverted_30d",
+      "label": "Reverted within 30 days",
+      "kind": "rate"
+    },
+    {
+      "key": "review_rounds",
+      "label": "Review rounds before merge",
+      "kind": "count"
+    },
+    {
+      "key": "log_hours_to_merge",
+      "label": "Time from open to merge",
+      "kind": "log"
+    }
+  ],
+  "included_repos": [
+    "BerriAI/litellm",
+    "PostHog/posthog",
+    "astral-sh/ruff",
+    "astral-sh/uv",
+    "biomejs/biome",
+    "block/goose",
+    "calcom/cal.com",
+    "cline/cline",
+    "continuedev/continue",
+    "dotnet/aspire",
+    "dotnet/runtime",
+    "getsentry/sentry",
+    "google-gemini/gemini-cli",
+    "grafana/grafana",
+    "home-assistant/core",
+    "huggingface/transformers",
+    "langchain-ai/langchain",
+    "mastra-ai/mastra",
+    "microsoft/playwright",
+    "microsoft/vscode",
+    "n8n-io/n8n",
+    "oven-sh/bun",
+    "pydantic/pydantic-ai",
+    "sst/opencode",
+    "supabase/supabase",
+    "vercel/ai",
+    "vercel/next.js",
+    "zed-industries/zed"
+  ],
+  "missing_repos": [],
+  "min_agent_prs": 20,
+  "totals": {
+    "prs": 150342,
+    "agent": 39489,
+    "human": 77068,
+    "automation": 33785,
+    "by_tier": {
+      "author": 2107,
+      "trailer": 29094,
+      "marker": 4374,
+      "branch": 3914
+    },
+    "by_mode": {
+      "delegated": 12539,
+      "assisted": 26950
+    }
+  },
+  "all_agents": {
+    "merged_30d": {
+      "outcome": "merged_30d",
+      "agent_prs": 26199,
+      "matched_agent_prs": 26048,
+      "human_prs": 50048,
+      "repos": 28,
+      "naive_diff": 0.08403194508141454,
+      "effect": 0.09026779734543175,
+      "ci_low": -0.033385612467019696,
+      "ci_high": 0.2139212071578832,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.7336071867321867,
+      "human_matched_mean": 0.643339389386755
+    },
+    "rework_14d": {
+      "outcome": "rework_14d",
+      "agent_prs": 21106,
+      "matched_agent_prs": 20963,
+      "human_prs": 35981,
+      "repos": 26,
+      "naive_diff": 0.01847846205131376,
+      "effect": 0.011408822848231647,
+      "ci_low": -0.01414241262804956,
+      "ci_high": 0.03696005832451285,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.5394266087869103,
+      "human_matched_mean": 0.5280177859386785
+    },
+    "rework_linked_14d": {
+      "outcome": "rework_linked_14d",
+      "agent_prs": 24396,
+      "matched_agent_prs": 24124,
+      "human_prs": 40842,
+      "repos": 26,
+      "naive_diff": 0.007058700387343228,
+      "effect": 0.006236937441039997,
+      "ci_low": -0.009256845571540672,
+      "ci_high": 0.021730720453620667,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.07660421157353672,
+      "human_matched_mean": 0.07036727413249673
+    },
+    "reverted_30d": {
+      "outcome": "reverted_30d",
+      "agent_prs": 18455,
+      "matched_agent_prs": 18272,
+      "human_prs": 31589,
+      "repos": 26,
+      "naive_diff": 6.665980588069654e-05,
+      "effect": 0.0013884729440706354,
+      "ci_low": -0.00044458790744931944,
+      "ci_high": 0.0032215337955905903,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.0037762697022767073,
+      "human_matched_mean": 0.0023877967582060723
+    },
+    "review_rounds": {
+      "outcome": "review_rounds",
+      "agent_prs": 28232,
+      "matched_agent_prs": 27935,
+      "human_prs": 48553,
+      "repos": 26,
+      "naive_diff": 0.2379068133454021,
+      "effect": -0.05185510527565615,
+      "ci_low": -0.22438096652721104,
+      "ci_high": 0.12067075597589874,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 1.3163057096831932,
+      "human_matched_mean": 1.3681608149588493
+    },
+    "log_hours_to_merge": {
+      "outcome": "log_hours_to_merge",
+      "agent_prs": 28232,
+      "matched_agent_prs": 27935,
+      "human_prs": 48553,
+      "repos": 26,
+      "naive_diff": 0.1465281506221907,
+      "effect": 0.03270034288449411,
+      "ci_low": -0.2536644506045469,
+      "ci_high": 0.3190651363735352,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 2.5156207553248606,
+      "human_matched_mean": 2.4829204124403668
+    }
+  },
+  "delegated": {
+    "merged_30d": {
+      "outcome": "merged_30d",
+      "agent_prs": 6920,
+      "matched_agent_prs": 6899,
+      "human_prs": 50048,
+      "repos": 28,
+      "naive_diff": 0.0018394133539316737,
+      "effect": 0.06508516890331088,
+      "ci_low": -0.09163028804722474,
+      "ci_high": 0.22180062585384652,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.6511088563559936,
+      "human_matched_mean": 0.5860236874526827
+    },
+    "rework_14d": {
+      "outcome": "rework_14d",
+      "agent_prs": 5210,
+      "matched_agent_prs": 5116,
+      "human_prs": 35981,
+      "repos": 23,
+      "naive_diff": 0.1251236510461562,
+      "effect": 0.010990167989118112,
+      "ci_low": -0.030841759915841763,
+      "ci_high": 0.05282209589407799,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.6465989053948398,
+      "human_matched_mean": 0.6356087374057215
+    },
+    "rework_linked_14d": {
+      "outcome": "rework_linked_14d",
+      "agent_prs": 6330,
+      "matched_agent_prs": 6182,
+      "human_prs": 40842,
+      "repos": 23,
+      "naive_diff": 0.05722204003823775,
+      "effect": 0.009617525429049324,
+      "ci_low": -0.01024578775817934,
+      "ci_high": 0.02948083861627799,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.12714331931413783,
+      "human_matched_mean": 0.11752579388508849
+    },
+    "reverted_30d": {
+      "outcome": "reverted_30d",
+      "agent_prs": 4337,
+      "matched_agent_prs": 4252,
+      "human_prs": 31589,
+      "repos": 23,
+      "naive_diff": -0.0002135524172718322,
+      "effect": 0.0013389159109947542,
+      "ci_low": -0.000958359962596813,
+      "ci_high": 0.0036361917845863217,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.0035277516462841017,
+      "human_matched_mean": 0.0021888357352893477
+    },
+    "review_rounds": {
+      "outcome": "review_rounds",
+      "agent_prs": 8194,
+      "matched_agent_prs": 8033,
+      "human_prs": 48553,
+      "repos": 23,
+      "naive_diff": -0.22152094804003764,
+      "effect": -0.18415719606072012,
+      "ci_low": -0.6477072627762215,
+      "ci_high": 0.2793928706547812,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.8654301008340595,
+      "human_matched_mean": 1.0495872968947795
+    },
+    "log_hours_to_merge": {
+      "outcome": "log_hours_to_merge",
+      "agent_prs": 8194,
+      "matched_agent_prs": 8033,
+      "human_prs": 48553,
+      "repos": 23,
+      "naive_diff": -0.4031486102990174,
+      "effect": -0.31413154274392996,
+      "ci_low": -1.226973143668989,
+      "ci_high": 0.5987100581811291,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 1.958729167185361,
+      "human_matched_mean": 2.272860709929291
+    }
+  },
+  "assisted": {
+    "merged_30d": {
+      "outcome": "merged_30d",
+      "agent_prs": 19279,
+      "matched_agent_prs": 19149,
+      "human_prs": 50048,
+      "repos": 28,
+      "naive_diff": 0.11353411425793725,
+      "effect": 0.09934059245860695,
+      "ci_low": -0.07907355177555246,
+      "ci_high": 0.27775473669276635,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.763329677789963,
+      "human_matched_mean": 0.663989085331356
+    },
+    "rework_14d": {
+      "outcome": "rework_14d",
+      "agent_prs": 15896,
+      "matched_agent_prs": 15847,
+      "human_prs": 35981,
+      "repos": 25,
+      "naive_diff": -0.01647507560992989,
+      "effect": 0.011543980181431972,
+      "ci_low": -0.021944988867134068,
+      "ci_high": 0.04503294922999801,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.5048274121284786,
+      "human_matched_mean": 0.49328343194704666
+    },
+    "rework_linked_14d": {
+      "outcome": "rework_linked_14d",
+      "agent_prs": 18066,
+      "matched_agent_prs": 17942,
+      "human_prs": 40842,
+      "repos": 25,
+      "naive_diff": -0.010517627520891151,
+      "effect": 0.005072140041537538,
+      "ci_low": -0.016664150513256232,
+      "ci_high": 0.026808430596331305,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.05919072567160852,
+      "human_matched_mean": 0.05411858563007098
+    },
+    "reverted_30d": {
+      "outcome": "reverted_30d",
+      "agent_prs": 14118,
+      "matched_agent_prs": 14020,
+      "human_prs": 31589,
+      "repos": 25,
+      "naive_diff": 0.00015274001637882034,
+      "effect": 0.0014035026519621228,
+      "ci_low": -0.0010482249418525247,
+      "ci_high": 0.0038552302457767703,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.0038516405135520684,
+      "human_matched_mean": 0.0024481378615899456
+    },
+    "review_rounds": {
+      "outcome": "review_rounds",
+      "agent_prs": 20038,
+      "matched_agent_prs": 19902,
+      "human_prs": 48553,
+      "repos": 25,
+      "naive_diff": 0.42577741304558625,
+      "effect": 0.0015456934016840067,
+      "ci_low": -0.15989038335008574,
+      "ci_high": 0.16298177015345375,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 1.4982916289820118,
+      "human_matched_mean": 1.4967459355803279
+    },
+    "log_hours_to_merge": {
+      "outcome": "log_hours_to_merge",
+      "agent_prs": 20038,
+      "matched_agent_prs": 19902,
+      "human_prs": 48553,
+      "repos": 25,
+      "naive_diff": 0.3713036461301451,
+      "effect": 0.17269132556227176,
+      "ci_low": -0.1317140921083713,
+      "ci_high": 0.47709674323291484,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 2.740397668576022,
+      "human_matched_mean": 2.5677063430137506
+    }
+  },
+  "strong_labels_only": {
+    "merged_30d": {
+      "outcome": "merged_30d",
+      "agent_prs": 23038,
+      "matched_agent_prs": 22892,
+      "human_prs": 50048,
+      "repos": 28,
+      "naive_diff": 0.10621767856742415,
+      "effect": 0.09960213770762767,
+      "ci_low": -0.04374597021303468,
+      "ci_high": 0.24295024562829004,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.7559846234492399,
+      "human_matched_mean": 0.6563824857416123
+    },
+    "rework_14d": {
+      "outcome": "rework_14d",
+      "agent_prs": 19412,
+      "matched_agent_prs": 19315,
+      "human_prs": 35981,
+      "repos": 26,
+      "naive_diff": 0.01553067711349565,
+      "effect": 0.010358329034387674,
+      "ci_low": -0.01783838276408225,
+      "ci_high": 0.0385550408328576,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.5365777892829408,
+      "human_matched_mean": 0.526219460248553
+    },
+    "rework_linked_14d": {
+      "outcome": "rework_linked_14d",
+      "agent_prs": 22342,
+      "matched_agent_prs": 22138,
+      "human_prs": 40842,
+      "repos": 26,
+      "naive_diff": 0.003591115461045319,
+      "effect": 0.004278112509668536,
+      "ci_low": -0.012035430584701294,
+      "ci_high": 0.02059165560403837,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.07317734212666004,
+      "human_matched_mean": 0.0688992296169915
+    },
+    "reverted_30d": {
+      "outcome": "reverted_30d",
+      "agent_prs": 16672,
+      "matched_agent_prs": 16551,
+      "human_prs": 31589,
+      "repos": 26,
+      "naive_diff": -0.0001332967986317061,
+      "effect": 0.0013413980281934098,
+      "ci_low": -0.0007709073440073145,
+      "ci_high": 0.0034537034003941343,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 0.0035647392906773003,
+      "human_matched_mean": 0.0022233412624838903
+    },
+    "review_rounds": {
+      "outcome": "review_rounds",
+      "agent_prs": 26025,
+      "matched_agent_prs": 25795,
+      "human_prs": 48553,
+      "repos": 26,
+      "naive_diff": 0.28791537013940394,
+      "effect": -0.04513786920548338,
+      "ci_low": -0.23105640130300542,
+      "ci_high": 0.14078066289203867,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 1.3639077340569878,
+      "human_matched_mean": 1.4090456032624712
+    },
+    "log_hours_to_merge": {
+      "outcome": "log_hours_to_merge",
+      "agent_prs": 26025,
+      "matched_agent_prs": 25795,
+      "human_prs": 48553,
+      "repos": 26,
+      "naive_diff": 0.17893560927778251,
+      "effect": 0.05131996014571643,
+      "ci_low": -0.2702795661125804,
+      "ci_high": 0.3729194864040133,
+      "ci_basis": "projects",
+      "ci_note": null,
+      "agent_mean": 2.5473432448148867,
+      "human_matched_mean": 2.49602328466917
+    }
+  },
+  "by_agent": {
+    "claude": {
+      "merged_30d": {
+        "outcome": "merged_30d",
+        "agent_prs": 12471,
+        "matched_agent_prs": 12457,
+        "human_prs": 50048,
+        "repos": 28,
+        "naive_diff": 0.06049009565363006,
+        "effect": 0.012922260051655882,
+        "ci_low": -0.04515372319958416,
+        "ci_high": 0.07099824330289593,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.7098819940595649,
+        "human_matched_mean": 0.696959734007909
+      },
+      "rework_14d": {
+        "outcome": "rework_14d",
+        "agent_prs": 10159,
+        "matched_agent_prs": 10075,
+        "human_prs": 35981,
+        "repos": 25,
+        "naive_diff": 0.015036342514761158,
+        "effect": 0.023711143300303265,
+        "ci_low": -0.012677178511147809,
+        "ci_high": 0.06009946511175434,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.5349875930521092,
+        "human_matched_mean": 0.511276449751806
+      },
+      "rework_linked_14d": {
+        "outcome": "rework_linked_14d",
+        "agent_prs": 11655,
+        "matched_agent_prs": 11518,
+        "human_prs": 40842,
+        "repos": 25,
+        "naive_diff": 0.0067278762739318015,
+        "effect": 0.016037088420436208,
+        "ci_low": 0.0049380656207097095,
+        "ci_high": 0.027136111220162705,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.07588122938010071,
+        "human_matched_mean": 0.0598441409596645
+      },
+      "reverted_30d": {
+        "outcome": "reverted_30d",
+        "agent_prs": 8318,
+        "matched_agent_prs": 8246,
+        "human_prs": 31589,
+        "repos": 25,
+        "naive_diff": -0.0006666341854887825,
+        "effect": 0.001311850004162711,
+        "ci_low": 9.74080304603712e-05,
+        "ci_high": 0.002526291977865051,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.003031772980839195,
+        "human_matched_mean": 0.0017199229766764836
+      },
+      "review_rounds": {
+        "outcome": "review_rounds",
+        "agent_prs": 13150,
+        "matched_agent_prs": 12999,
+        "human_prs": 48553,
+        "repos": 25,
+        "naive_diff": 0.07582732961095617,
+        "effect": -0.041767770751299095,
+        "ci_low": -0.24905773690404867,
+        "ci_high": 0.1655221954014505,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 1.1602430956227403,
+        "human_matched_mean": 1.2020108663740392
+      },
+      "log_hours_to_merge": {
+        "outcome": "log_hours_to_merge",
+        "agent_prs": 13150,
+        "matched_agent_prs": 12999,
+        "human_prs": 48553,
+        "repos": 25,
+        "naive_diff": 0.5044516177005112,
+        "effect": 0.24092561393438808,
+        "ci_low": 0.10135291111284792,
+        "ci_high": 0.38049831675592827,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 2.879488076005846,
+        "human_matched_mean": 2.6385624620714583
+      }
+    },
+    "codex": {
+      "merged_30d": {
+        "outcome": "merged_30d",
+        "agent_prs": 2263,
+        "matched_agent_prs": 2262,
+        "human_prs": 50048,
+        "repos": 27,
+        "naive_diff": -0.005922930866615439,
+        "effect": 0.003269378957130155,
+        "ci_low": -0.15475436379773122,
+        "ci_high": 0.1612931217119915,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.6432360742705571,
+        "human_matched_mean": 0.6399666953134269
+      },
+      "rework_14d": {
+        "outcome": "rework_14d",
+        "agent_prs": 1352,
+        "matched_agent_prs": 1346,
+        "human_prs": 35981,
+        "repos": 22,
+        "naive_diff": 0.007904545775227478,
+        "effect": 0.014959080887357087,
+        "ci_low": -0.027547063560135757,
+        "ci_high": 0.057465225334849934,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.5304606240713224,
+        "human_matched_mean": 0.5155015431839653
+      },
+      "rework_linked_14d": {
+        "outcome": "rework_linked_14d",
+        "agent_prs": 1656,
+        "matched_agent_prs": 1651,
+        "human_prs": 40842,
+        "repos": 22,
+        "naive_diff": 0.0360421284142709,
+        "effect": 0.020094782480979043,
+        "ci_low": -0.025495275895807964,
+        "ci_high": 0.06568484085776605,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.10599636583888553,
+        "human_matched_mean": 0.08590158335790649
+      },
+      "reverted_30d": {
+        "outcome": "reverted_30d",
+        "agent_prs": 1441,
+        "matched_agent_prs": 1435,
+        "human_prs": 31589,
+        "repos": 22,
+        "naive_diff": 0.0018795358471770129,
+        "effect": 0.0007863801137153213,
+        "ci_low": -0.007347218515338249,
+        "ci_high": 0.008919978742768892,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.005574912891986063,
+        "human_matched_mean": 0.004788532778270742
+      },
+      "review_rounds": {
+        "outcome": "review_rounds",
+        "agent_prs": 1808,
+        "matched_agent_prs": 1801,
+        "human_prs": 48553,
+        "repos": 22,
+        "naive_diff": -0.14589227737447397,
+        "effect": -0.13989756896664246,
+        "ci_low": -0.8896354902182504,
+        "ci_high": 0.6098403522849654,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.9294836202109938,
+        "human_matched_mean": 1.0693811891776364
+      },
+      "log_hours_to_merge": {
+        "outcome": "log_hours_to_merge",
+        "agent_prs": 1808,
+        "matched_agent_prs": 1801,
+        "human_prs": 48553,
+        "repos": 22,
+        "naive_diff": -0.2438931037066694,
+        "effect": -0.2864751519137663,
+        "ci_low": -0.881281960546787,
+        "ci_high": 0.3083316567192543,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 2.120001054969462,
+        "human_matched_mean": 2.4064762068832284
+      }
+    },
+    "copilot": {
+      "merged_30d": {
+        "outcome": "merged_30d",
+        "agent_prs": 8961,
+        "matched_agent_prs": 8826,
+        "human_prs": 50048,
+        "repos": 22,
+        "naive_diff": 0.1457954966513032,
+        "effect": 0.21927805438141912,
+        "ci_low": -0.8492110386866561,
+        "ci_high": 1.2877671474494945,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.796736913664174,
+        "human_matched_mean": 0.5774588592827549
+      },
+      "rework_14d": {
+        "outcome": "rework_14d",
+        "agent_prs": 7353,
+        "matched_agent_prs": 7310,
+        "human_prs": 35981,
+        "repos": 13,
+        "naive_diff": -0.04820938992867152,
+        "effect": 8.227891235207184e-05,
+        "ci_low": -0.03457553163748921,
+        "ci_high": 0.03474008946219258,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.47332421340629277,
+        "human_matched_mean": 0.4732419344939407
+      },
+      "rework_linked_14d": {
+        "outcome": "rework_linked_14d",
+        "agent_prs": 8317,
+        "matched_agent_prs": 8193,
+        "human_prs": 40842,
+        "repos": 14,
+        "naive_diff": -0.028513603719261545,
+        "effect": -0.008633324848287828,
+        "ci_low": -0.024049998940694456,
+        "ci_high": 0.0067833492441193525,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.04101061882094471,
+        "human_matched_mean": 0.04964394366923253
+      },
+      "reverted_30d": {
+        "outcome": "reverted_30d",
+        "agent_prs": 7005,
+        "matched_agent_prs": 6906,
+        "human_prs": 31589,
+        "repos": 11,
+        "naive_diff": 0.0008960012349911108,
+        "effect": 0.0016076603332185928,
+        "ci_low": -0.0011479271900742929,
+        "ci_high": 0.004363247856511481,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.004633651896901245,
+        "human_matched_mean": 0.003025991563682652
+      },
+      "review_rounds": {
+        "outcome": "review_rounds",
+        "agent_prs": 9175,
+        "matched_agent_prs": 9038,
+        "human_prs": 48553,
+        "repos": 14,
+        "naive_diff": 0.6842990611512427,
+        "effect": 0.056934572905998855,
+        "ci_low": -0.022730110267532508,
+        "ci_high": 0.13659925607953194,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 1.761341004647046,
+        "human_matched_mean": 1.704406431741047
+      },
+      "log_hours_to_merge": {
+        "outcome": "log_hours_to_merge",
+        "agent_prs": 9175,
+        "matched_agent_prs": 9038,
+        "human_prs": 48553,
+        "repos": 14,
+        "naive_diff": 0.038751255520260486,
+        "effect": 0.07044762813928966,
+        "ci_low": -0.03896427797581943,
+        "ci_high": 0.1798595342543986,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 2.4054800508962155,
+        "human_matched_mean": 2.335032422756926
+      }
+    },
+    "cursor": {
+      "merged_30d": {
+        "outcome": "merged_30d",
+        "agent_prs": 1020,
+        "matched_agent_prs": 1020,
+        "human_prs": 50048,
+        "repos": 26,
+        "naive_diff": -0.04833626385336742,
+        "effect": -0.14009080054832462,
+        "ci_low": -0.32440553791462334,
+        "ci_high": 0.044223936817974124,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.6009803921568627,
+        "human_matched_mean": 0.7410711927051874
+      },
+      "rework_14d": {
+        "outcome": "rework_14d",
+        "agent_prs": 603,
+        "matched_agent_prs": 603,
+        "human_prs": 35981,
+        "repos": 14,
+        "naive_diff": -0.011820546711059032,
+        "effect": -0.0009254292053186876,
+        "ci_low": -0.09850012326136443,
+        "ci_high": 0.09664926485072706,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.5091210613598673,
+        "human_matched_mean": 0.510046490565186
+      },
+      "rework_linked_14d": {
+        "outcome": "rework_linked_14d",
+        "agent_prs": 690,
+        "matched_agent_prs": 689,
+        "human_prs": 40842,
+        "repos": 14,
+        "naive_diff": -0.024706663856260497,
+        "effect": -0.0023142661756532595,
+        "ci_low": -0.05411214411964135,
+        "ci_high": 0.04948361176833484,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.04499274310595065,
+        "human_matched_mean": 0.04730700928160392
+      },
+      "reverted_30d": {
+        "outcome": "reverted_30d",
+        "agent_prs": 592,
+        "matched_agent_prs": 591,
+        "human_prs": 31589,
+        "repos": 14,
+        "naive_diff": -0.00029378598263336613,
+        "effect": 0.0005686090712706542,
+        "ci_low": -0.004098304276951325,
+        "ci_high": 0.0052355224194926345,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 0.00338409475465313,
+        "human_matched_mean": 0.002815485683382476
+      },
+      "review_rounds": {
+        "outcome": "review_rounds",
+        "agent_prs": 754,
+        "matched_agent_prs": 753,
+        "human_prs": 48553,
+        "repos": 14,
+        "naive_diff": 0.7385675944595205,
+        "effect": 0.1551618902889729,
+        "ci_low": -0.6000131687506804,
+        "ci_high": 0.9103369493286262,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 1.8114209827357237,
+        "human_matched_mean": 1.656259092446751
+      },
+      "log_hours_to_merge": {
+        "outcome": "log_hours_to_merge",
+        "agent_prs": 754,
+        "matched_agent_prs": 753,
+        "human_prs": 48553,
+        "repos": 14,
+        "naive_diff": 0.8394199291446722,
+        "effect": 0.20991746194412594,
+        "ci_low": -0.5820906979986232,
+        "ci_high": 1.001925621886875,
+        "ci_basis": "projects",
+        "ci_note": null,
+        "agent_mean": 3.204826560424968,
+        "human_matched_mean": 2.994909098480842
+      }
+    },
+    "devin": {
+      "merged_30d": {
+        "outcome": "merged_30d",
+        "agent_prs": 1482,
+        "matched_agent_prs": 1481,
+        "human_prs": 50048,
+        "repos": 8,
+        "naive_diff": 0.1381327367023205,
+        "effect": 0.26365439917500694,
+        "ci_low": 0.22778978059567126,
+        "ci_high": 0.29951901775434153,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.787305874409183,
+        "human_matched_mean": 0.5236514752341761
+      },
+      "rework_14d": {
+        "outcome": "rework_14d",
+        "agent_prs": 1638,
+        "matched_agent_prs": 1628,
+        "human_prs": 35981,
+        "repos": 3,
+        "naive_diff": 0.35878977166045334,
+        "effect": -0.01241415955619329,
+        "ci_low": -0.042220962722525276,
+        "ci_high": 0.017392643610138783,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.8820638820638821,
+        "human_matched_mean": 0.8944780416200754
+      },
+      "rework_linked_14d": {
+        "outcome": "rework_linked_14d",
+        "agent_prs": 2077,
+        "matched_agent_prs": 2072,
+        "human_prs": 40842,
+        "repos": 3,
+        "naive_diff": 0.138839560142958,
+        "effect": 0.002381244066878228,
+        "ci_low": -0.028570144552604804,
+        "ci_high": 0.03333263268636158,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.2084942084942085,
+        "human_matched_mean": 0.20611296442733026
+      },
+      "reverted_30d": {
+        "outcome": "reverted_30d",
+        "agent_prs": 1099,
+        "matched_agent_prs": 1094,
+        "human_prs": 31589,
+        "repos": 3,
+        "naive_diff": -0.0018523281462710713,
+        "effect": 0.0018150427917942508,
+        "ci_low": null,
+        "ci_high": null,
+        "ci_basis": null,
+        "ci_note": "too few cases for a margin of error",
+        "agent_mean": 0.0018281535648994515,
+        "human_matched_mean": 1.3110773105200829e-05
+      },
+      "review_rounds": {
+        "outcome": "review_rounds",
+        "agent_prs": 3344,
+        "matched_agent_prs": 3343,
+        "human_prs": 48553,
+        "repos": 3,
+        "naive_diff": -0.254791587193672,
+        "effect": -0.3841688302497645,
+        "ci_low": -0.4552668039015564,
+        "ci_high": -0.3130708565979772,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 0.8169309003888723,
+        "human_matched_mean": 1.2010997306386366
+      },
+      "log_hours_to_merge": {
+        "outcome": "log_hours_to_merge",
+        "agent_prs": 3344,
+        "matched_agent_prs": 3343,
+        "human_prs": 48553,
+        "repos": 3,
+        "naive_diff": -0.9110104847245801,
+        "effect": -0.7472477019619929,
+        "ci_low": -0.8503471193544254,
+        "ci_high": -0.644148284569561,
+        "ci_basis": "prs",
+        "ci_note": null,
+        "agent_mean": 1.45581579419683,
+        "human_matched_mean": 2.203063496158823
+      }
+    }
+  },
+  "min_agent_row": 100,
+  "per_repo": {
+    "BerriAI/litellm": {
+      "agent": 4985,
+      "human": 4985,
+      "automation": 34,
+      "agents": {
+        "devin": 4437,
+        "claude": 489,
+        "cursor": 24,
+        "codex": 31,
+        "copilot": 4
+      },
+      "included": true
+    },
+    "PostHog/posthog": {
+      "agent": 2828,
+      "human": 2823,
+      "automation": 4354,
+      "agents": {
+        "claude": 2770,
+        "cursor": 1,
+        "copilot": 1,
+        "devin": 1,
+        "codex": 55
+      },
+      "included": true
+    },
+    "astral-sh/ruff": {
+      "agent": 219,
+      "human": 3010,
+      "automation": 278,
+      "agents": {
+        "claude": 44,
+        "cursor": 9,
+        "codex": 166
+      },
+      "included": true
+    },
+    "astral-sh/uv": {
+      "agent": 86,
+      "human": 1472,
+      "automation": 774,
+      "agents": {
+        "claude": 17,
+        "codex": 65,
+        "copilot": 3,
+        "cursor": 1
+      },
+      "included": true
+    },
+    "biomejs/biome": {
+      "agent": 334,
+      "human": 1292,
+      "automation": 118,
+      "agents": {
+        "claude": 310,
+        "cursor": 7,
+        "copilot": 3,
+        "devin": 1,
+        "codex": 13
+      },
+      "included": true
+    },
+    "block/goose": {
+      "agent": 174,
+      "human": 885,
+      "automation": 286,
+      "agents": {
+        "claude": 142,
+        "codex": 15,
+        "cursor": 11,
+        "copilot": 5,
+        "devin": 1
+      },
+      "included": true
+    },
+    "calcom/cal.com": {
+      "agent": 87,
+      "human": 457,
+      "automation": 2,
+      "agents": {
+        "claude": 63,
+        "codex": 11,
+        "copilot": 5,
+        "cursor": 8
+      },
+      "included": true
+    },
+    "cline/cline": {
+      "agent": 169,
+      "human": 1313,
+      "automation": 18,
+      "agents": {
+        "claude": 107,
+        "codex": 35,
+        "cursor": 24,
+        "copilot": 3
+      },
+      "included": true
+    },
+    "continuedev/continue": {
+      "agent": 34,
+      "human": 231,
+      "automation": 1,
+      "agents": {
+        "claude": 23,
+        "copilot": 2,
+        "cursor": 5,
+        "codex": 4
+      },
+      "included": true
+    },
+    "dotnet/aspire": {
+      "agent": 1642,
+      "human": 234,
+      "automation": 274,
+      "agents": {
+        "copilot": 1597,
+        "claude": 39,
+        "codex": 6
+      },
+      "included": true
+    },
+    "dotnet/runtime": {
+      "agent": 2602,
+      "human": 1132,
+      "automation": 517,
+      "agents": {
+        "copilot": 2398,
+        "claude": 131,
+        "cursor": 60,
+        "codex": 13
+      },
+      "included": true
+    },
+    "getsentry/sentry": {
+      "agent": 1925,
+      "human": 5292,
+      "automation": 2803,
+      "agents": {
+        "claude": 1327,
+        "codex": 301,
+        "cursor": 297
+      },
+      "included": true
+    },
+    "google-gemini/gemini-cli": {
+      "agent": 42,
+      "human": 920,
+      "automation": 234,
+      "agents": {
+        "codex": 19,
+        "copilot": 1,
+        "claude": 17,
+        "jules": 2,
+        "cursor": 3
+      },
+      "included": true
+    },
+    "grafana/grafana": {
+      "agent": 1910,
+      "human": 4921,
+      "automation": 925,
+      "agents": {
+        "claude": 1377,
+        "copilot": 12,
+        "cursor": 355,
+        "codex": 165,
+        "devin": 1
+      },
+      "included": true
+    },
+    "home-assistant/core": {
+      "agent": 3076,
+      "human": 6675,
+      "automation": 269,
+      "agents": {
+        "claude": 2907,
+        "copilot": 70,
+        "devin": 8,
+        "cursor": 24,
+        "codex": 67
+      },
+      "included": true
+    },
+    "huggingface/transformers": {
+      "agent": 643,
+      "human": 2370,
+      "automation": 126,
+      "agents": {
+        "claude": 586,
+        "codex": 32,
+        "cursor": 16,
+        "devin": 2,
+        "copilot": 7
+      },
+      "included": true
+    },
+    "langchain-ai/langchain": {
+      "agent": 104,
+      "human": 1281,
+      "automation": 378,
+      "agents": {
+        "cursor": 9,
+        "claude": 86,
+        "codex": 5,
+        "copilot": 4
+      },
+      "included": true
+    },
+    "mastra-ai/mastra": {
+      "agent": 607,
+      "human": 5536,
+      "automation": 2702,
+      "agents": {
+        "claude": 333,
+        "cursor": 26,
+        "codex": 190,
+        "devin": 58
+      },
+      "included": true
+    },
+    "microsoft/playwright": {
+      "agent": 37,
+      "human": 1022,
+      "automation": 481,
+      "agents": {
+        "claude": 24,
+        "copilot": 11,
+        "cursor": 2
+      },
+      "included": true
+    },
+    "microsoft/typescript-go": {
+      "agent": 0,
+      "human": 0,
+      "automation": 1,
+      "agents": {},
+      "included": false
+    },
+    "microsoft/vscode": {
+      "agent": 7625,
+      "human": 1893,
+      "automation": 502,
+      "agents": {
+        "copilot": 7461,
+        "claude": 128,
+        "codex": 25,
+        "cursor": 8,
+        "devin": 3
+      },
+      "included": true
+    },
+    "n8n-io/n8n": {
+      "agent": 3464,
+      "human": 4070,
+      "automation": 2449,
+      "agents": {
+        "claude": 3148,
+        "codex": 28,
+        "cursor": 278,
+        "copilot": 5,
+        "gemini": 2,
+        "devin": 3
+      },
+      "included": true
+    },
+    "openai/codex": {
+      "agent": 4,
+      "human": 22,
+      "automation": 5829,
+      "agents": {
+        "codex": 4
+      },
+      "included": false
+    },
+    "oven-sh/bun": {
+      "agent": 2000,
+      "human": 470,
+      "automation": 6187,
+      "agents": {
+        "claude": 1977,
+        "codex": 19,
+        "cursor": 2,
+        "devin": 1,
+        "copilot": 1
+      },
+      "included": true
+    },
+    "pydantic/pydantic-ai": {
+      "agent": 1688,
+      "human": 5059,
+      "automation": 410,
+      "agents": {
+        "claude": 1420,
+        "copilot": 12,
+        "codex": 250,
+        "cursor": 6
+      },
+      "included": true
+    },
+    "sst/opencode": {
+      "agent": 224,
+      "human": 8940,
+      "automation": 841,
+      "agents": {
+        "claude": 161,
+        "codex": 24,
+        "copilot": 22,
+        "devin": 1,
+        "cursor": 14,
+        "gemini": 2
+      },
+      "included": true
+    },
+    "supabase/supabase": {
+      "agent": 724,
+      "human": 3097,
+      "automation": 292,
+      "agents": {
+        "claude": 672,
+        "copilot": 3,
+        "codex": 24,
+        "cursor": 25
+      },
+      "included": true
+    },
+    "vercel/ai": {
+      "agent": 901,
+      "human": 2369,
+      "automation": 2219,
+      "agents": {
+        "claude": 271,
+        "codex": 617,
+        "devin": 1,
+        "copilot": 2,
+        "cursor": 10
+      },
+      "included": true
+    },
+    "vercel/next.js": {
+      "agent": 1165,
+      "human": 2859,
+      "automation": 289,
+      "agents": {
+        "codex": 657,
+        "claude": 491,
+        "devin": 1,
+        "copilot": 5,
+        "cursor": 11
+      },
+      "included": true
+    },
+    "zed-industries/zed": {
+      "agent": 190,
+      "human": 2438,
+      "automation": 192,
+      "agents": {
+        "claude": 163,
+        "codex": 9,
+        "copilot": 5,
+        "cursor": 9,
+        "devin": 4
+      },
+      "included": true
+    }
+  }
+}
