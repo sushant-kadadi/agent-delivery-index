@@ -73,3 +73,12 @@ jobs:
           name: os-gap-${{ env.SLUG }}
           path: raw/
           retention-days: 90
+      - name: Temporary probe
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          case "$REPO" in
+            microsoft/vscode) python studies/probe.py "$REPO" pr.yml;;
+            zed-industries/zed) python studies/probe.py "$REPO" run_tests.yml;;
+          esac
