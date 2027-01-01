@@ -44,6 +44,7 @@ BASE_WINDOW = timedelta(
 MIN_USABLE = 50  # agent PRs and human PRs a project needs, from HYPOTHESES-os-gap.md
 LIST_LIMIT = 1000  # GitHub returns at most this many runs per search, so longer lists are split by date
 SUITES_PER_REQUEST = 15
+NOT_NEEDED = "CI ran without the paired jobs"
 
 PR_FIELDS = """
         isDraft baseRefName
@@ -243,7 +244,8 @@ def why_left_out(pr: dict) -> str:
         return "cut short"
     jobs = [j for v in versions for j in v["jobs"]]
     if not jobs:
-        return "paired jobs never started"
+        seen = any(v.get("other_jobs") for v in versions)
+        return NOT_NEEDED if seen else "no CI jobs at all (waiting for approval or cancelled)"
     if all(j["final"] == "skip" for j in jobs):
         return "paired jobs skipped"
     ran = {j["system"] for j in jobs if j["final"] != "skip"}
@@ -489,8 +491,11 @@ def collect_repo(
             by_sha[r["sha"]].append(r)
         for sha, rs in by_sha.items():
             found = [c for r in rs for c in checks.get(r["suite_id"], [])]
+            jobs = read_jobs(found, suites)
+            # Kept only to explain why a PR was left out, and to spot job names that need updating.
+            others = [] if jobs else sorted({c["name"] for c in found})[:50]
             p["versions"].append(
-                {"sha": sha, "at": min(r["at"] for r in rs), "jobs": read_jobs(found, suites)}
+                {"sha": sha, "at": min(r["at"] for r in rs), "jobs": jobs, "other_jobs": others}
             )
         p["versions"].sort(key=lambda v: v["at"])
     before = start - BASE_WINDOW
@@ -507,6 +512,7 @@ def check(prs: list[dict]) -> str:
     lines = []
     for repo, items in sorted(by_repo.items()):
         usable, reasons, groups, systems, names = 0, Counter(), Counter(), Counter(), defaultdict(set)
+        instead: Counter = Counter()
         for p in items:
             for v in p["versions"]:
                 for j in v["jobs"]:
@@ -518,6 +524,8 @@ def check(prs: list[dict]) -> str:
                 systems.update(s for s, r in version_result(v["jobs"]).items() if s in SYSTEMS and r)
             else:
                 reasons[why_left_out(p)] += 1
+                if why_left_out(p) == NOT_NEEDED:
+                    instead.update({n for v in ready_versions(p) for n in v["other_jobs"]})
         enough = min(groups["agent"], groups["human"]) >= MIN_USABLE
         lines += [
             f"\n{repo}: {len(items)} PRs, {usable} usable",
@@ -529,6 +537,9 @@ def check(prs: list[dict]) -> str:
             if names[s]:
                 some = ", ".join(sorted(names[s])[:3])
                 lines.append(f"  {s}: {systems[s]} PRs, {len(names[s])} job names, e.g. {some}")
+        if instead:
+            common = "; ".join(f"{name} ({n})" for name, n in instead.most_common(12))
+            lines.append(f"  jobs seen without the paired ones: {common}")
         if not usable:
             lines.append("  WARNING: no usable PRs. Check the job names in os_pairs.json.")
     return "\n".join(lines).strip()

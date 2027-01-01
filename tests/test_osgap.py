@@ -241,13 +241,17 @@ def test_a_pr_that_started_ready_counts_from_the_start():
     assert first_ready_version(p)["sha"] == "s1"
 
 
+EMPTY = {"sha": "s", "at": ts(1), "jobs": []}
+
+
 @pytest.mark.parametrize(
     "reason, pr",
     [
         ("CI never ran", pull([])),
         ("still a draft", pull([version(1)], is_draft=True)),
         ("cut short", pull([version(1, "FAILURE", "CANCELLED")])),
-        ("paired jobs never started", pull([{"sha": "s", "at": ts(1), "jobs": []}])),
+        ("no CI jobs at all (waiting for approval or cancelled)", pull([{**EMPTY, "other_jobs": []}])),
+        ("CI ran without the paired jobs", pull([{**EMPTY, "other_jobs": ["docs"]}])),
         ("paired jobs skipped", pull([version(1, "SKIPPED", "SKIPPED")])),
         ("ran on one side only", pull([version(1, "SKIPPED")])),
         ("stopped or unfinished", pull([version(1, "CANCELLED")])),
@@ -451,3 +455,10 @@ def test_the_check_does_not_reveal_outcomes():
     text = check(prs)
     assert text == check(swapped)
     assert "60 usable" in text and not re.search(r"pass|fail|break", text)
+
+
+def test_the_check_names_the_jobs_that_ran_instead():
+    """So a renamed job shows up instead of quietly shrinking the data."""
+    text = check([pull([{**EMPTY, "other_jobs": ["tests (win)", "docs"]}])])
+    assert "1 CI ran without the paired jobs" in text and "tests (win) (1)" in text
+    assert "WARNING" in text
