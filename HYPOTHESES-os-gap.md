@@ -157,4 +157,23 @@ CI more often", not "agents are weak on other operating systems".
 
 ## Amendments
 
-_None yet._
+### 2027-01-01: what the collector's test run showed
+
+Before any results were collected, we tried the collector on PRs opened from about
+December 11 to 18, up to 200 per project. It reported only how much data was usable.
+
+| Project | PRs | Usable | Usable agent PRs |
+|---|---:|---:|---:|
+| microsoft/vscode | 200 | 129 | 124 |
+| dotnet/aspire | 122 | 69 | 48 |
+| astral-sh/ruff | 200 | 169 | 4 |
+| zed-industries/zed | 119 | 72 | 2 |
+| biomejs/biome | 57 | 28 | 5 |
+| cline/cline | 36 | 3 | 3 |
+
+1. **Three projects may miss the minimum.** Reaching 50 usable agent PRs in 120 days
+   takes about 3 a week. Zed, Cline and ruff are close to that. If a project drops out,
+   the next one on the ranked list replaces it, so the study still has 20.
+2. **PRs whose CI never started are left out.** Maintainers often have to approve CI for
+   outside contributors, and some never do. The report will show how many agent and human
+   PRs were lost this way, because the two groups may not be affected equally.
