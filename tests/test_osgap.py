@@ -442,6 +442,7 @@ def test_collects_a_project_from_start_to_finish():
     r = version_result(first_ready_version(prs[0])["jobs"])
     assert r == {"linux": "pass", "windows": "fail", "macos": None, "cut_short": False}
     assert os_only_break(r) == 1
+    assert collect_repo("o/r", SIMPLE, token="t", get=get, post=post, log=lambda *_: None, skip_days=2) == []
 
 
 def test_the_check_does_not_reveal_outcomes():

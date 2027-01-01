@@ -470,10 +470,17 @@ def collect_repo(
     get=_get,
     post=_post,
     log=print,
+    skip_days: int = 0,
 ) -> list[dict]:
-    """Every PR in the window, with all versions that CI tested and how the paired jobs ended."""
+    """Every PR in the window, with all versions that CI tested and how the paired jobs ended.
+
+    ``skip_days`` leaves out the newest PRs, whose CI may still be waiting for approval.
+    """
     token = token or _token()
-    prs = fetch_repo(repo, days, max_prs, token, post, log, extra=PR_FIELDS, parse=parse_pr)
+    fetch_all = 10**6 if skip_days else max_prs  # the cap applies after the newest are dropped
+    prs = fetch_repo(repo, days, fetch_all, token, post, log, extra=PR_FIELDS, parse=parse_pr)
+    newest = datetime.now(timezone.utc) - timedelta(days=skip_days)
+    prs = [p for p in prs if parse_ts(p["created_at"]) <= newest][:max_prs]
     for p in prs:
         p["versions"] = []
     if not prs:

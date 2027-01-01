@@ -78,7 +78,9 @@ def _os_collect(args) -> int:
     if args.repo not in pairs:
         print(f"{args.repo} has no job pairs in {args.pairs}", file=sys.stderr)
         return 1
-    prs = collect_repo(args.repo, pairs[args.repo], days=args.days, max_prs=args.max_prs)
+    prs = collect_repo(
+        args.repo, pairs[args.repo], days=args.days, max_prs=args.max_prs, skip_days=args.skip_days
+    )
     out = Path(args.out or f"data/os/{args.repo.replace('/', '__')}.jsonl")
     write_jsonl(prs, out)
     print(f"{args.repo}: {len(prs)} PRs -> {out}")
@@ -120,6 +122,12 @@ def main(argv=None) -> int:
     oc.add_argument("--pairs", default="os_pairs.json")
     oc.add_argument("--days", type=int, default=120)
     oc.add_argument("--max-prs", type=int, default=10000)
+    oc.add_argument(
+        "--skip-days",
+        type=int,
+        default=0,
+        help="leave out PRs opened in the last N days, still waiting for CI",
+    )
     oc.add_argument("--out")
     oc.set_defaults(func=_os_collect)
     ok = sub.add_parser("os-check", help="OS gap study: how much usable data was found, without the outcomes")

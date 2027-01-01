@@ -1,5 +1,6 @@
 # Collects CI results for the OS gap study (HYPOTHESES-os-gap.md).
-# On a pull request it only tests the collector on a few recent PRs. It prints how much data
+# On a pull request it only tests the collector on PRs from two to three weeks ago, because CI
+# on newer ones is often still waiting for a maintainer's approval. It prints how much data
 # was found, never what passed or failed, and keeps nothing.
 # The full collection is started by hand, and only once the project list in the plan is final.
 name: OS gap study
@@ -59,12 +60,13 @@ jobs:
           # A personal access token raises the API limit; the built-in token also works, more slowly.
           ADI_TOKEN: ${{ secrets.ADI_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
-          DAYS: ${{ inputs.days || '30' }}
+          DAYS: ${{ inputs.days || '21' }}
+          SKIP_DAYS: ${{ github.event_name == 'pull_request' && '14' || '0' }}
           MAX_PRS: ${{ github.event_name == 'pull_request' && '200' || '10000' }}
         run: |
           slug=$(echo "$REPO" | tr '/' '_')
           echo "SLUG=$slug" >> "$GITHUB_ENV"
-          adi os-collect "$REPO" --days "$DAYS" --max-prs "$MAX_PRS" --out "raw/$slug.jsonl"
+          adi os-collect "$REPO" --days "$DAYS" --skip-days "$SKIP_DAYS" --max-prs "$MAX_PRS" --out "raw/$slug.jsonl"
       - name: How much usable data was found
         run: adi os-check --raw raw | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -73,12 +75,3 @@ jobs:
           name: os-gap-${{ env.SLUG }}
           path: raw/
           retention-days: 90
-      - name: Temporary probe
-        if: github.event_name == 'pull_request'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          case "$REPO" in
-            microsoft/vscode) python studies/probe.py "$REPO" pr.yml;;
-            zed-industries/zed) python studies/probe.py "$REPO" run_tests.yml;;
-          esac
