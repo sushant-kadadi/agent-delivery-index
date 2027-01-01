@@ -1,0 +1,75 @@
+# Collects CI results for the OS gap study (HYPOTHESES-os-gap.md).
+# On a pull request it only tests the collector on a few recent PRs. It prints how much data
+# was found, never what passed or failed, and keeps nothing.
+# The full collection is started by hand, and only once the project list in the plan is final.
+name: OS gap study
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days of pull requests to collect"
+        default: "120"
+  pull_request:
+    paths: ["adi/osgap.py", "adi/collect.py", "os_pairs.json", ".github/workflows/os-gap.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: os-gap-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      repos: ${{ steps.list.outputs.repos }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The project list must be final before results are collected
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if grep -q "projects to be added" HYPOTHESES-os-gap.md; then
+            echo "::error::Finish the project list in HYPOTHESES-os-gap.md and os_pairs.json first."
+            exit 1
+          fi
+      - id: list
+        run: echo "repos=$(jq -c keys os_pairs.json)" >> "$GITHUB_OUTPUT"
+
+  collect:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repo: ${{ fromJson(needs.plan.outputs.repos) }}
+    env:
+      REPO: ${{ matrix.repo }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Collect ${{ matrix.repo }}
+        env:
+          # A personal access token raises the API limit; the built-in token also works, more slowly.
+          ADI_TOKEN: ${{ secrets.ADI_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '30' }}
+          MAX_PRS: ${{ github.event_name == 'pull_request' && '60' || '10000' }}
+        run: |
+          slug=$(echo "$REPO" | tr '/' '_')
+          echo "SLUG=$slug" >> "$GITHUB_ENV"
+          adi os-collect "$REPO" --days "$DAYS" --max-prs "$MAX_PRS" --out "raw/$slug.jsonl"
+      - name: How much usable data was found
+        run: adi os-check --raw raw | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: os-gap-${{ env.SLUG }}
+          path: raw/
+          retention-days: 90

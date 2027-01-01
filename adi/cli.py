@@ -1,4 +1,7 @@
-"""Command line: ``adi collect`` fetches one project, ``adi analyze`` builds the report."""
+"""Command line: ``adi collect`` fetches one project, ``adi analyze`` builds the report.
+
+``adi os-collect`` and ``adi os-check`` belong to the OS gap study (HYPOTHESES-os-gap.md).
+"""
 
 from __future__ import annotations
 
@@ -11,6 +14,7 @@ from pathlib import Path
 from .audit import audit
 from .collect import fetch_repo, read_jsonl, write_jsonl
 from .compare import describe, summarize
+from .osgap import check, collect_repo, pooled_rate, read_pairs
 from .outcomes import build_rows
 from .report import _fmt_ci, missing_note, write_site
 
@@ -69,6 +73,28 @@ def _audit(args) -> int:
     return 0
 
 
+def _os_collect(args) -> int:
+    pairs = read_pairs(args.pairs)
+    if args.repo not in pairs:
+        print(f"{args.repo} has no job pairs in {args.pairs}", file=sys.stderr)
+        return 1
+    prs = collect_repo(args.repo, pairs[args.repo], days=args.days, max_prs=args.max_prs)
+    out = Path(args.out or f"data/os/{args.repo.replace('/', '__')}.jsonl")
+    write_jsonl(prs, out)
+    print(f"{args.repo}: {len(prs)} PRs -> {out}")
+    return 0
+
+
+def _os_check(args) -> int:
+    prs = []
+    for f in sorted(Path(args.raw).glob("*.jsonl")):
+        prs.extend(read_jsonl(f))
+    print(check(prs))
+    if args.pooled_rate:
+        print("\n" + pooled_rate(prs))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="adi", description="Agent Delivery Index")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -89,6 +115,21 @@ def main(argv=None) -> int:
     au.add_argument("--raw", default="data/raw")
     au.add_argument("--samples", type=int, default=4)
     au.set_defaults(func=_audit)
+    oc = sub.add_parser("os-collect", help="OS gap study: fetch PRs and their CI results for one project")
+    oc.add_argument("repo", help="owner/name, listed in the job pairs file")
+    oc.add_argument("--pairs", default="os_pairs.json")
+    oc.add_argument("--days", type=int, default=120)
+    oc.add_argument("--max-prs", type=int, default=10000)
+    oc.add_argument("--out")
+    oc.set_defaults(func=_os_collect)
+    ok = sub.add_parser("os-check", help="OS gap study: how much usable data was found, without the outcomes")
+    ok.add_argument("--raw", default="data/os")
+    ok.add_argument(
+        "--pooled-rate",
+        action="store_true",
+        help="also print the overall break rate, agents and people together. Use once, after collection",
+    )
+    ok.set_defaults(func=_os_check)
     args = p.parse_args(argv)
     return args.func(args)
 

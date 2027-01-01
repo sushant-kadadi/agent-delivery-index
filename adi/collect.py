@@ -47,6 +47,7 @@ query($owner: String!, $name: String!, $cursor: String, $size: Int!) {
         files(first: 80) { nodes { path } }
         commits(last: 30) { nodes { commit { oid message } } }
         reviews(first: 30) { nodes { state submittedAt author { login __typename } } }
+        # extra fields
       }
     }
   }
@@ -140,8 +141,14 @@ def fetch_repo(
     token: str | None = None,
     post=_post,
     log=print,
+    extra: str = "",
+    parse=normalize,
 ) -> list[dict]:
-    """Return normalized PRs created in the last ``days`` days, newest first."""
+    """Return normalized PRs created in the last ``days`` days, newest first.
+
+    ``extra`` adds GraphQL fields to each PR, and ``parse`` turns the reply into a row.
+    """
+    query = QUERY.replace("# extra fields", extra)
     owner, name = repo.split("/", 1)
     token = token or _token()
     since = datetime.now(timezone.utc) - timedelta(days=days)
@@ -151,7 +158,7 @@ def fetch_repo(
         problem: Exception | None = None
         try:
             data = post(
-                {"query": QUERY, "variables": {"owner": owner, "name": name, "cursor": cursor, "size": size}},
+                {"query": query, "variables": {"owner": owner, "name": name, "cursor": cursor, "size": size}},
                 token,
             )
         except TEMPORARY_ERRORS as exc:
@@ -192,7 +199,7 @@ def fetch_repo(
             if created < since:
                 stop = True
                 break
-            out.append(normalize(node, repo))
+            out.append(parse(node, repo))
         if stop or not page["pageInfo"]["hasNextPage"]:
             break
         cursor = page["pageInfo"]["endCursor"]

@@ -1,0 +1,60 @@
+{
+  "microsoft/vscode": [
+    {
+      "suite": "unit",
+      "workflow": "pr.yml",
+      "linux": "^Linux / (?P<key>Electron-Unit \\((?:electron|node)\\)|Browser-Unit)$",
+      "windows": "^Windows / (?P<key>Electron-Unit \\((?:electron|node)\\)|Browser-Unit)$",
+      "macos": "^macOS / (?P<key>Electron-Unit \\((?:electron|node)\\)|Browser-Unit)$"
+    }
+  ],
+  "dotnet/aspire": [
+    {
+      "suite": "tests",
+      "workflow": "ci.yml",
+      "linux": "^Tests / .*/ (?P<key>[^/]+) \\([\\w.-]*ubuntu[\\w.-]*\\)$",
+      "windows": "^Tests / .*/ (?P<key>[^/]+) \\([\\w.-]*windows[\\w.-]*\\)$",
+      "macos": "^Tests / .*/ (?P<key>[^/]+) \\([\\w.-]*macos[\\w.-]*\\)$"
+    }
+  ],
+  "biomejs/biome": [
+    {
+      "suite": "tests",
+      "workflow": "pull_request.yml",
+      "linux": "^Test \\([\\w.-]*ubuntu[\\w.-]*\\)$",
+      "windows": "^Test \\([\\w.-]*windows[\\w.-]*\\)$"
+    }
+  ],
+  "astral-sh/ruff": [
+    {
+      "suite": "cargo test",
+      "workflow": "ci.yaml",
+      "linux": "^cargo test \\(linux\\)$",
+      "windows": "^cargo test \\([\\w.-]*windows[\\w.-]*\\)$",
+      "macos": "^cargo test \\([\\w.-]*macos[\\w.-]*\\)$"
+    }
+  ],
+  "zed-industries/zed": [
+    {
+      "suite": "tests",
+      "workflow": "run_tests.yml",
+      "linux": "^run_tests_linux$",
+      "windows": "^run_tests_windows$",
+      "macos": "^run_tests_mac$"
+    }
+  ],
+  "cline/cline": [
+    {
+      "suite": "sdk",
+      "workflow": "sdk-test.yml",
+      "linux": "^Test \\(ubuntu-latest, Node (?P<key>[\\w.]+)\\)$",
+      "windows": "^Test \\(windows-latest, Node (?P<key>[\\w.]+)\\)$"
+    },
+    {
+      "suite": "vscode",
+      "workflow": "ext-vscode-test.yml",
+      "linux": "^vscode test$",
+      "windows": "^vscode test \\(windows-latest\\)$"
+    }
+  ]
+}
