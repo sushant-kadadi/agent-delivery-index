@@ -60,7 +60,7 @@ jobs:
           ADI_TOKEN: ${{ secrets.ADI_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           DAYS: ${{ inputs.days || '30' }}
-          MAX_PRS: ${{ github.event_name == 'pull_request' && '60' || '10000' }}
+          MAX_PRS: ${{ github.event_name == 'pull_request' && '200' || '10000' }}
         run: |
           slug=$(echo "$REPO" | tr '/' '_')
           echo "SLUG=$slug" >> "$GITHUB_ENV"

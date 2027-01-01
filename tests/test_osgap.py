@@ -22,6 +22,7 @@ from adi.osgap import (
     read_jobs,
     read_pairs,
     version_result,
+    why_left_out,
 )
 
 PAIRS = read_pairs("os_pairs.json")
@@ -238,6 +239,22 @@ def test_a_pr_that_started_ready_counts_from_the_start():
     versions = [version(1, "FAILURE"), version(3), version(9)]
     p = pull(versions, events=[("draft", 4), ("ready", 8)])
     assert first_ready_version(p)["sha"] == "s1"
+
+
+@pytest.mark.parametrize(
+    "reason, pr",
+    [
+        ("CI never ran", pull([])),
+        ("still a draft", pull([version(1)], is_draft=True)),
+        ("cut short", pull([version(1, "FAILURE", "CANCELLED")])),
+        ("paired jobs never started", pull([{"sha": "s", "at": ts(1), "jobs": []}])),
+        ("paired jobs skipped", pull([version(1, "SKIPPED", "SKIPPED")])),
+        ("ran on one side only", pull([version(1, "SKIPPED")])),
+        ("stopped or unfinished", pull([version(1, "CANCELLED")])),
+    ],
+)
+def test_says_why_a_pr_was_left_out(reason, pr):
+    assert first_ready_version(pr) is None and why_left_out(pr) == reason
 
 
 # --- Matching runs to pull requests ---

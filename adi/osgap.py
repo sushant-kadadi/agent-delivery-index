@@ -217,18 +217,37 @@ def ready_at(pr: dict) -> datetime | None:
     return parse_ts(pr["created_at"])
 
 
-def first_ready_version(pr: dict) -> dict | None:
-    """The first version with finished paired tests from the time the PR was ready for review."""
+def ready_versions(pr: dict) -> list[dict]:
+    """The versions that count, oldest first: the one marked ready for review, then every later one."""
     ready = ready_at(pr)
     if ready is None:
-        return None
+        return []
     versions = sorted(pr["versions"], key=lambda v: v["at"])
     before = [v for v in versions if parse_ts(v["at"]) < ready]
-    after = [v for v in versions if parse_ts(v["at"]) >= ready]
-    for v in before[-1:] + after:
-        if is_usable(version_result(v["jobs"])):
-            return v
-    return None
+    return before[-1:] + [v for v in versions if parse_ts(v["at"]) >= ready]
+
+
+def first_ready_version(pr: dict) -> dict | None:
+    """The first version with finished paired tests from the time the PR was ready for review."""
+    return next((v for v in ready_versions(pr) if is_usable(version_result(v["jobs"]))), None)
+
+
+def why_left_out(pr: dict) -> str:
+    """Why a PR has no usable version, without saying what passed or failed."""
+    if not pr["versions"]:
+        return "CI never ran"
+    versions = ready_versions(pr)
+    if not versions:
+        return "still a draft"
+    if any(version_result(v["jobs"])["cut_short"] for v in versions):
+        return "cut short"
+    jobs = [j for v in versions for j in v["jobs"]]
+    if not jobs:
+        return "paired jobs never started"
+    if all(j["final"] == "skip" for j in jobs):
+        return "paired jobs skipped"
+    ran = {j["system"] for j in jobs if j["final"] != "skip"}
+    return "stopped or unfinished" if "linux" in ran and len(ran) > 1 else "ran on one side only"
 
 
 # --- Talking to GitHub ------------------------------------------------------------------------
@@ -487,7 +506,7 @@ def check(prs: list[dict]) -> str:
         by_repo[p["repo"]].append(p)
     lines = []
     for repo, items in sorted(by_repo.items()):
-        usable, cut, groups, systems, names = 0, 0, Counter(), Counter(), defaultdict(set)
+        usable, reasons, groups, systems, names = 0, Counter(), Counter(), Counter(), defaultdict(set)
         for p in items:
             for v in p["versions"]:
                 for j in v["jobs"]:
@@ -497,12 +516,12 @@ def check(prs: list[dict]) -> str:
                 usable += 1
                 groups[classify(p).group] += 1
                 systems.update(s for s, r in version_result(v["jobs"]).items() if s in SYSTEMS and r)
-            elif any(version_result(v["jobs"])["cut_short"] for v in p["versions"]):
-                cut += 1
-        tested = sum(bool(p["versions"]) for p in items)
+            else:
+                reasons[why_left_out(p)] += 1
         enough = min(groups["agent"], groups["human"]) >= MIN_USABLE
         lines += [
-            f"\n{repo}: {len(items)} PRs, {tested} tested by CI, {usable} usable, {cut} cut short",
+            f"\n{repo}: {len(items)} PRs, {usable} usable",
+            "  left out: " + (", ".join(f"{n} {why}" for why, n in reasons.most_common()) or "none"),
             f"  usable by group: {groups['agent']} agent, {groups['human']} human"
             f" ({'enough' if enough else f'needs {MIN_USABLE} of each'})",
         ]
