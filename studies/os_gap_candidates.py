@@ -367,11 +367,16 @@ query($owner: String!, $name: String!, $size: Int!, $cursor: String) {
 """
 
 
-def count(repo: str) -> Counter:
-    """Agent, human and automation PRs opened in the 120 days."""
+def count(repo: str) -> dict:
+    """Agent, human and automation PRs opened in the 120 days, and how many "human" ones came too fast."""
     first, last = WINDOW.split("..")
     owner, name = repo.split("/")
-    size, cursor, groups = 100, None, Counter()
+    size, cursor, groups, people = 100, None, Counter(), Counter()
+
+    def result() -> dict:
+        fast = sum(n for n in people.values() if n >= FAST)
+        return {**groups, "too_fast": round(fast / groups["human"], 3) if groups["human"] else 0.0}
+
     while True:
         where = {"owner": owner, "name": name, "size": size, "cursor": cursor}
         try:
@@ -384,11 +389,14 @@ def count(repo: str) -> Counter:
         for n in page["nodes"]:
             day = n["createdAt"][:10]
             if day < first:
-                return groups
+                return result()
             if day <= last:
-                groups[_group(n)] += 1
+                group = _group(n)
+                groups[group] += 1
+                if group == "human":
+                    people[(n.get("author") or {}).get("login"), day] += 1
         if not page["nodes"]:
-            return groups
+            return result()
         cursor = page["pageInfo"]["endCursor"]
 
 

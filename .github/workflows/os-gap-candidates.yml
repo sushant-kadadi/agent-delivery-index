@@ -10,18 +10,36 @@ concurrency:
   group: os-gap-candidates
   cancel-in-progress: true
 jobs:
-  names:
+  count:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q -e . pyyaml
-      - run: python studies/os_gap_names.py
+      - run: python studies/os_gap_candidates.py count biomejs/biome astral-sh/ruff zed-industries/zed cline/cline microsoft/aspire microsoft/PyRIT tursodatabase/turso pandas-dev/pandas duplicati/duplicati hrydgard/ppsspp millionco/react-doctor electron/electron Z3Prover/z3 getpaseo/paseo roboflow/supervision NVIDIA/Model-Optimizer BoundaryML/baml reflex-dev/reflex vitali87/code-graph-rag OrcaSlicer/OrcaSlicer harbor-framework/harbor cloudflare/workerd rescript-lang/rescript voidzero-dev/vite-plus webdriverio/webdriverio BabylonJS/Babylon.js shader-slang/slang pydantic/monty pulumi/pulumi TanStack/router microsoft/TypeScript pytest-dev/pytest vitest-dev/vitest podman-desktop/podman-desktop github/spec-kit opensandbox-group/OpenSandbox emilk/egui abhigyanpatwari/GitNexus microsoft/fluentui kubescape/kubescape
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: python studies/os_gap_candidates.py count vitali87/code-graph-rag 86Box/86Box OrcaSlicer/OrcaSlicer harbor-framework/harbor e2e-inc/e2e QwikDev/qwik cloudflare/workerd mruby/mruby truefoundry/trueforge wailsapp/wails rescript-lang/rescript LMCache/LMCache
+  usable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        repo: ["microsoft/PyRIT", "tursodatabase/turso", "pandas-dev/pandas", "duplicati/duplicati", "hrydgard/ppsspp", "millionco/react-doctor", "electron/electron", "Z3Prover/z3", "getpaseo/paseo", "roboflow/supervision", "NVIDIA/Model-Optimizer", "BoundaryML/baml", "reflex-dev/reflex", "vitali87/code-graph-rag", "OrcaSlicer/OrcaSlicer", "harbor-framework/harbor", "cloudflare/workerd", "rescript-lang/rescript"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -e . pyyaml
+      - name: How much usable data, never what passed or failed
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ matrix.repo }}
+        run: |
+          adi os-collect "$REPO" --days 28 --skip-days 14 --max-prs 200 --out raw/x.jsonl > /dev/null
+          adi os-check --raw raw
