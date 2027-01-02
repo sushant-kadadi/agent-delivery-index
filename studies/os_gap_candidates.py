@@ -4,7 +4,12 @@ Follows the rule in HYPOTHESES-os-gap.md. It reads CI setup and PR authorship on
 asks GitHub whether any test passed or failed.
 
 ``scan``   lists popular, active projects whose PRs run tests on Linux and on Windows or macOS.
-``count``  counts agent and human PRs in those projects, and prints the top of the ranking.
+``rank``   keeps projects whose jobs really run tests on both, then ranks them by agent PRs.
+
+Agent PRs are estimated from six sample days, because reading every PR in thousands of projects
+would take days at GitHub's request limit: all PRs opened in the 120 days, times the share from
+agents on the sample days. The same days show whether accounts counted as human open PRs at a
+machine's pace, which means agent work without a label.
 
 Needs PyYAML and a GitHub token. Run from the repository root.
 """
@@ -15,7 +20,6 @@ import argparse
 import json
 import re
 from collections import Counter
-from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -27,8 +31,11 @@ from adi.outcomes import parse_ts
 
 MIN_STARS = 5000
 ACTIVE_SINCE = "2026-12-01"
-SINCE, UNTIL = "2026-09-03T00:00:00Z", "2027-01-01T00:00:00Z"  # 120 days
-DAYS = 120
+WINDOW = "2026-09-03..2026-12-31"  # 120 days
+SAMPLE_DAYS = ["2026-09-16", "2026-10-07", "2026-10-28", "2026-11-11", "2026-12-02", "2026-12-16"]
+SAMPLE_SIZE = 40  # PRs read per project and day
+MIN_PRS = 400  # fewer than this in 120 days can't give enough agent and human PRs
+FAST = 10  # PRs in one day from one account, above which it is probably not a person typing
 
 SYSTEMS = {
     "linux": re.compile(r"ubuntu|linux", re.I),
@@ -52,15 +59,27 @@ query($q: String!, $size: Int!, $cursor: String) {
   }
 }
 """
-PRS = """
-  pullRequests(first: %d, after: %s, orderBy: {field: CREATED_AT, direction: DESC}) {
-    pageInfo { hasNextPage endCursor }
-    nodes {
-      createdAt body headRefName author { login __typename }
-      commits(last: %d) { nodes { commit { message } } }
-    }
+SAMPLE = """
+  search(query: "repo:%s is:pr created:%s", type: ISSUE, first: %d) {
+    issueCount
+    nodes { ... on PullRequest {
+      body headRefName author { login __typename }
+      commits(last: 10) { nodes { commit { message } } }
+    } }
   }
 """
+# A command that runs tests, as opposed to a job that only has "test" in its name.
+RUNS_TESTS = re.compile(
+    r"""cargo\s+(?:\S+\s+)*?(?:test|nextest|xtask)|pytest|go\ test|gotestsum|vitest|\bjest\b|playwright\ test
+    |(?:npm|pnpm|yarn|bun|deno|npx|turbo|nx)\b.*\btests?\b|dotnet\s+test|ctest|\btox\b|\bnox\b
+    |(?:mvn|mvnw|gradle|gradlew)\b.*(?:test|verify|check|build)|(?:make|ninja|just|task|mage|rake)\b.*(?:test|check)
+    |bazel\w*\s+.*test|swift\s+test|flutter\s+test|zig\s+build.*test|meson\s+test|rspec|phpunit|unittest|runtests?
+    |(?:uv|hatch|poetry|pdm)\s+run\b.*test""",
+    re.I | re.X,
+)
+NOT_ORDINARY = re.compile(
+    r"label|workflow_dispatch|schedule|event_name\s*==\s*'push'|refs/heads|refs/tags", re.I
+)
 
 
 def ask(query: str, variables: dict, what: str, tries: int = 8) -> dict:
@@ -100,7 +119,11 @@ def _jobs(workflow: dict) -> dict:
 
 def _local_call(job: dict) -> str | None:
     uses = job.get("uses")
-    return Path(uses).name if isinstance(uses, str) and uses.startswith("./.github/workflows/") else None
+    return (
+        Path(uses).name
+        if isinstance(uses, str) and uses.startswith(("./.github/workflows/", "$/.github/workflows/"))
+        else None
+    )
 
 
 def paired_jobs(files: dict[str, str]) -> list[dict]:
@@ -200,6 +223,33 @@ def scan(out: Path) -> None:
     say(f"searched {seen} projects, {len(kept)} may test PRs on more than one system")
 
 
+def _for_ordinary_prs(job: dict) -> bool:
+    """False if the job clearly needs a label, a push or a manual start. Errs towards keeping it."""
+    condition = re.sub(r"!\s*contains\([^)]*\)", "", job["if"])  # "unless labeled" is fine
+    return "||" in condition or len(job["if"]) >= 160 or not NOT_ORDINARY.search(condition)
+
+
+def strict_pairs(jobs: list[dict]) -> list[dict]:
+    """The jobs that seem to run tests on Linux and on Windows or macOS, or nothing.
+
+    This is a first pass. The top of the ranking is then checked by hand.
+    """
+    real = [
+        j for j in jobs if _for_ordinary_prs(j) and (j["uses"] or any(RUNS_TESTS.search(c) for c in j["run"]))
+    ]
+    elsewhere = {"windows", "macos"}
+    for j in real:
+        systems = set(j["systems"])
+        # One job that runs on several systems, or one that calls another workflow for its tests.
+        if systems & elsewhere and ("linux" in systems or j["uses"]):
+            return real
+    for workflow in {j["workflow"] for j in real}:  # or a job for each system
+        systems = {s for j in real if j["workflow"] == workflow for s in j["systems"]}
+        if "linux" in systems and systems & elsewhere:
+            return real
+    return []
+
+
 # --- How many agent PRs they have ------------------------------------------------------------------
 
 
@@ -216,104 +266,97 @@ def _group(node: dict) -> str:
     ).group
 
 
-def estimate(repos: list[str]) -> dict[str, float]:
-    """A rough 120-day count of agent PRs, from each project's newest 50 PRs."""
-    out, todo = {}, [repos[i : i + 5] for i in range(0, len(repos), 5)]
-    since, until = parse_ts(SINCE), datetime.now(timezone.utc)
-    while todo:
-        batch = todo.pop()
-        parts = []
-        for i, repo in enumerate(batch):
-            owner, name = repo.split("/")
-            parts.append(f'r{i}: repository(owner: "{owner}", name: "{name}") {{ {PRS % (50, "null", 10)} }}')
-        query = "{ rateLimit { remaining resetAt } " + " ".join(parts) + " }"
-        try:
-            data = ask(query, {}, "estimate", 1 if len(batch) > 1 else 3)
-        except (_GaveUp, GitHubError) as exc:
-            if len(batch) > 1:
-                todo += [[r] for r in batch]
-            else:
-                say(f"  could not estimate {batch[0]}: {exc}")
-            continue
-        for i, repo in enumerate(batch):
-            page = (data.get(f"r{i}") or {}).get("pullRequests") or {"nodes": []}
-            recent = [n for n in page["nodes"] if parse_ts(n["createdAt"]) >= since]
-            if not recent:
-                continue
-            agents = sum(_group(n) == "agent" for n in recent)
-            whole = len(recent) < len(page["nodes"]) or len(page["nodes"]) < 50
-            days = (
-                DAYS
-                if whole
-                else (until - min(parse_ts(n["createdAt"]) for n in recent)).total_seconds() / 86400
-            )
-            out[repo] = agents * DAYS / max(days, 0.25)
+def totals(repos: list[str]) -> dict[str, int]:
+    """PRs opened in the 120 days."""
+    out = {}
+    for start in range(0, len(repos), 20):
+        batch = repos[start : start + 20]
+        parts = [
+            f'r{i}: search(query: "repo:{r} is:pr created:{WINDOW}", type: ISSUE) {{ issueCount }}'
+            for i, r in enumerate(batch)
+        ]
+        data = ask("{ rateLimit { remaining resetAt } " + " ".join(parts) + " }", {}, "totals")
+        out.update({r: data[f"r{i}"]["issueCount"] for i, r in enumerate(batch)})
     return out
 
 
-def exact(repo: str) -> Counter:
-    """Agent, human and automation PRs opened in the 120 days."""
-    owner, name = repo.split("/")
-    since, until, cursor, size, groups = parse_ts(SINCE), parse_ts(UNTIL), "null", 100, Counter()
+def sample(repo: str) -> dict:
+    """Share of agent and human PRs on the sample days, and how many "human" PRs came too fast."""
+    size = SAMPLE_SIZE
     while True:
-        body = PRS % (size, cursor, 30)
-        query = f'{{ rateLimit {{ remaining resetAt }} repository(owner: "{owner}", name: "{name}") {{ {body} }} }}'
+        parts = [f"d{i}: {SAMPLE % (repo, day, size)}" for i, day in enumerate(SAMPLE_DAYS)]
         try:
-            page = ask(query, {}, repo, 1 if size > 10 else 8)["repository"]["pullRequests"]
+            data = ask(
+                "{ rateLimit { remaining resetAt } " + " ".join(parts) + " }", {}, repo, 1 if size > 5 else 8
+            )
+            break
         except _GaveUp:
-            if size <= 10:
+            if size <= 5:
                 raise
             size //= 2
+    agent = human = fast = every = read = 0.0
+    for i in range(len(SAMPLE_DAYS)):
+        day = data[f"d{i}"]
+        nodes = [n for n in day["nodes"] if n]
+        if not nodes:
             continue
-        for n in page["nodes"]:
-            created = parse_ts(n["createdAt"])
-            if created < since:
-                return groups
-            if created < until:
-                groups[_group(n)] += 1
-        if not page["pageInfo"]["hasNextPage"]:
-            return groups
-        cursor = json.dumps(page["pageInfo"]["endCursor"])
-
-
-def count(found: Path, out: Path, limit: int) -> None:
-    projects = json.loads(found.read_text())["projects"]
-    guess = estimate(sorted(projects))
-    order = sorted(guess, key=lambda r: -guess[r])
-    say(
-        f"estimated {len(guess)} projects, {sum(g >= 50 for g in guess.values())} with about 50 or more agent PRs"
-    )
-    rows = []
-    for repo in order[:limit]:
-        if guess[repo] < 40:
-            break
-        try:
-            g = exact(repo)
-        except (GitHubError, KeyError, TypeError) as exc:
-            say(f"  could not count {repo}: {exc}")
-            continue
-        rows.append(
-            {"repo": repo, "stars": projects[repo]["stars"], "agent": g["agent"], "human": g["human"]}
+        scale = day["issueCount"] / len(nodes)  # each PR read stands for this many opened that day
+        groups = [_group(n) for n in nodes]
+        people = Counter(
+            (n.get("author") or {}).get("login") for n, g in zip(nodes, groups, strict=True) if g == "human"
         )
-        say(f"  {repo}: about {guess[repo]:.0f}, counted {g['agent']} agent and {g['human']} human")
+        read += len(nodes)
+        every += day["issueCount"]
+        agent += groups.count("agent") * scale
+        human += groups.count("human") * scale
+        fast += sum(n * scale for n in people.values() if n * scale >= FAST)
+    return {
+        "read": int(read),
+        "agent_share": agent / every if every else 0.0,
+        "human_share": human / every if every else 0.0,
+        "too_fast": fast / human if human else 0.0,
+    }
+
+
+def rank(found: Path, out: Path, show: int) -> None:
+    projects = json.loads(found.read_text())["projects"]
+    jobs = {r: pairs for r, p in projects.items() if (pairs := strict_pairs(p["jobs"]))}
+    say(
+        f"{len(jobs)} of {len(projects)} projects run tests on Linux and on Windows or macOS for ordinary PRs"
+    )
+    opened = totals(sorted(jobs))
+    busy = sorted((r for r, n in opened.items() if n >= MIN_PRS), key=lambda r: -opened[r])
+    say(f"{len(busy)} of them had at least {MIN_PRS} PRs in the 120 days")
+    rows = []
+    for repo in busy:
+        try:
+            s = sample(repo)
+        except GitHubError as exc:
+            say(f"  could not sample {repo}: {exc}")
+            continue
+        row = {"repo": repo, "stars": projects[repo]["stars"], "prs": opened[repo]}
+        row |= {
+            "agent": round(opened[repo] * s["agent_share"]),
+            "human": round(opened[repo] * s["human_share"]),
+        }
+        row |= {"too_fast": round(s["too_fast"], 2), "read": s["read"]}
+        rows.append(row)
+        say("SAMPLED " + json.dumps(row))
+        out.write_text(json.dumps(rows))  # so a run that is cut off still leaves something
     rows.sort(key=lambda r: -r["agent"])
-    out.write_text(json.dumps({"rows": rows, "estimates": guess}))
-    for r in rows:
-        say("ROW " + json.dumps(r))
-    for r in rows:
-        for j in projects[r["repo"]]["jobs"]:
-            if len(j["systems"]) > 1 or j["dynamic"] or set(j["systems"]) & {"windows", "macos"}:
-                say("JOB " + json.dumps({"repo": r["repo"], **j}))
+    for r in rows[:show]:
+        for j in jobs[r["repo"]]:
+            say("JOB " + json.dumps({"repo": r["repo"], **{k: v for k, v in j.items() if v}}))
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("step", choices=["scan", "count"])
+    p.add_argument("step", choices=["scan", "rank"])
     p.add_argument("--dir", type=Path, default=Path("candidates"))
-    p.add_argument("--limit", type=int, default=70, help="how many projects to count exactly")
+    p.add_argument("--show", type=int, default=80, help="how many projects to print the CI jobs of")
     a = p.parse_args()
     a.dir.mkdir(parents=True, exist_ok=True)
     if a.step == "scan":
         scan(a.dir / "scan.json")
     else:
-        count(a.dir / "scan.json", a.dir / "count.json", a.limit)
+        rank(a.dir / "scan.json", a.dir / "rank.json", a.show)
