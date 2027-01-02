@@ -22,18 +22,6 @@ jobs:
       - run: python studies/os_gap_names.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
-  count:
-    runs-on: ubuntu-latest
-    timeout-minutes: 300
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -q -e . pyyaml
-      - run: python studies/os_gap_candidates.py count webpack/webpack elripalda/RecompLauncher openai/openai-agents-python kenn-io/agentsview pnpm/pnpm esphome/esphome get-bb/bb PrefectHQ/fastmcp longbridge/nsh l0ng-ai/openidea storytold/photocraft walidboulanouar/freefall Fei-Craft/DS-Bot wandb/wandb makecindy/cindy
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
   usable:
     needs: names
     runs-on: ubuntu-latest
@@ -42,7 +30,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        repo: ["webpack/webpack"]
+        repo: ["wandb/wandb"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

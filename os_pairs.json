@@ -1,11 +1,14 @@
 {
-  "webpack/webpack": [
+  "wandb/wandb": [
     {
-      "suite": "integration",
-      "workflow": "test.yml",
-      "linux": "^integration \\(ubuntu-latest, (?P<key>2\\d\\.x)(?:, .*)?\\)$",
-      "windows": "^integration \\(windows-latest, (?P<key>2\\d\\.x)(?:, .*)?\\)$",
-      "macos": "^integration \\(macos-latest, (?P<key>2\\d\\.x)(?:, .*)?\\)$"
+      "suite": "unit tests",
+      "workflow": [
+        "sdk-ci.yml",
+        "sdk-ci-windows.yml"
+      ],
+      "linux": "^Unit tests · Linux / Python (?P<key>3\\.\\d+ · \\d of \\d)$",
+      "windows": "^Unit tests / Python (?P<key>3\\.\\d+ · \\d of \\d)$",
+      "macos": "^Unit tests · macOS / Python (?P<key>3\\.\\d+ · \\d of \\d)$"
     }
   ]
 }
