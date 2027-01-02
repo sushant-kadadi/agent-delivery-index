@@ -25,6 +25,17 @@ jobs:
           path: candidates/
           run-id: 53213329026
           github-token: ${{ github.token }}
-      - run: python studies/os_gap_candidates.py rank
+      - name: CI jobs of the reserves
+        run: |
+          python - <<'PY'
+          import json, sys
+          sys.path[:0] = ["studies", "."]
+          from os_gap_candidates import strict_pairs
+          projects = json.load(open("candidates/scan.json"))["projects"]
+          for r in """Arize-ai/phoenix reflex-dev/reflex Z3Prover/z3 NVIDIA/Model-Optimizer getopenscreen/openscreen tashfeenahmed/freellmapi roboflow/supervision experientiallabs/experiential biomejs/biome apache/datafusion BoundaryML/baml moeru-ai/airi vitali87/code-graph-rag volcengine/OpenViking 86Box/86Box LMCache/LMCache MakazhanAlpamys/Soup OrcaSlicer/OrcaSlicer harbor-framework/harbor e2e-inc/e2e NVIDIA/SkillEvaluator dataelement/bisheng livekit/agents QwikDev/qwik EverMind-AI/Raven""".split():
+              for j in strict_pairs(projects[r]["jobs"]) if r in projects else []:
+                  print("JOB " + json.dumps({"repo": r, **{k: v for k, v in j.items() if v}}))
+          PY
+      - run: python studies/os_gap_candidates.py count milind-soni/OpenMausBot trycua/cua windmill-labs/windmill sandbox-quantum/switch microsoft/PyRIT electron/electron getpaseo/paseo tursodatabase/turso lance-format/lance headroomlabs-ai/headroom hrydgard/ppsspp pandas-dev/pandas duplicati/duplicati MervinPraison/PraisonAI millionco/react-doctor Arize-ai/phoenix reflex-dev/reflex Z3Prover/z3 NVIDIA/Model-Optimizer getopenscreen/openscreen tashfeenahmed/freellmapi roboflow/supervision experientiallabs/experiential biomejs/biome apache/datafusion BoundaryML/baml moeru-ai/airi
         env:
           GITHUB_TOKEN: ${{ github.token }}

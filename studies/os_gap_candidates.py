@@ -11,6 +11,8 @@ would take days at GitHub's request limit: all PRs opened in the 120 days, times
 agents on the sample days. The same days show whether accounts counted as human open PRs at a
 machine's pace, which means agent work without a label.
 
+``count``  counts every PR in a few named projects, to settle the order near the cutoff.
+
 Needs PyYAML and a GitHub token. Run from the repository root.
 """
 
@@ -349,14 +351,59 @@ def rank(found: Path, out: Path, show: int) -> None:
             say("JOB " + json.dumps({"repo": r["repo"], **{k: v for k, v in j.items() if v}}))
 
 
+PAGE = """
+query($owner: String!, $name: String!, $size: Int!, $cursor: String) {
+  rateLimit { remaining resetAt }
+  repository(owner: $owner, name: $name) {
+    pullRequests(first: $size, after: $cursor, orderBy: {field: CREATED_AT, direction: DESC}) {
+      pageInfo { endCursor }
+      nodes {
+        createdAt body headRefName author { login __typename }
+        commits(last: 30) { nodes { commit { message } } }
+      }
+    }
+  }
+}
+"""
+
+
+def count(repo: str) -> Counter:
+    """Agent, human and automation PRs opened in the 120 days."""
+    first, last = WINDOW.split("..")
+    owner, name = repo.split("/")
+    size, cursor, groups = 100, None, Counter()
+    while True:
+        where = {"owner": owner, "name": name, "size": size, "cursor": cursor}
+        try:
+            page = ask(PAGE, where, repo, 1 if size > 10 else 8)["repository"]["pullRequests"]
+        except _GaveUp:
+            if size <= 10:
+                raise
+            size //= 2
+            continue
+        for n in page["nodes"]:
+            day = n["createdAt"][:10]
+            if day < first:
+                return groups
+            if day <= last:
+                groups[_group(n)] += 1
+        if not page["nodes"]:
+            return groups
+        cursor = page["pageInfo"]["endCursor"]
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("step", choices=["scan", "rank"])
+    p.add_argument("step", choices=["scan", "rank", "count"])
     p.add_argument("--dir", type=Path, default=Path("candidates"))
     p.add_argument("--show", type=int, default=80, help="how many projects to print the CI jobs of")
+    p.add_argument("repos", nargs="*", help="for count: owner/name")
     a = p.parse_args()
     a.dir.mkdir(parents=True, exist_ok=True)
     if a.step == "scan":
         scan(a.dir / "scan.json")
-    else:
+    elif a.step == "rank":
         rank(a.dir / "scan.json", a.dir / "rank.json", a.show)
+    else:
+        for name in a.repos:
+            say("COUNTED " + json.dumps({"repo": name, **count(name)}))
