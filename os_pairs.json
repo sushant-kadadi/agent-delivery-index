@@ -1,115 +1,73 @@
 {
-  "microsoft/PyRIT": [
+  "llvm/llvm-project": [
+    {
+      "suite": "tests",
+      "workflow": "premerge.yaml",
+      "linux": "^Build and Test Linux$",
+      "windows": "^Build and Test Windows$",
+      "macos": "^Build and Test macOS arm64$"
+    }
+  ],
+  "egoist/mygo": [
+    {
+      "suite": "tests",
+      "workflow": "ci.yml",
+      "linux": "^Linux$",
+      "windows": "^Windows$",
+      "macos": "^macOS$"
+    }
+  ],
+  "podman-desktop/podman-desktop": [
     {
       "suite": "unit tests",
-      "workflow": "build_and_test.yml",
-      "linux": "^main-job \\(ubuntu-latest, ",
-      "windows": "^main-job \\(windows-latest, "
+      "workflow": "pr-check.yaml",
+      "linux": "^unit tests / ubuntu-[\\d.]+$",
+      "windows": "^unit tests / windows-\\d+$",
+      "macos": "^unit tests / macos-\\d+$"
     }
   ],
-  "tursodatabase/turso": [
+  "pydantic/monty": [
     {
-      "suite": "tests",
-      "workflow": "rust.yml",
-      "linux": "^build-native \\([\\w-]*ubuntu[\\w-]*(?:, (?P<key>\\w+))?\\)$",
-      "windows": "^build-native \\([\\w-]*windows[\\w-]*(?:, (?P<key>\\w+))?\\)$",
-      "macos": "^build-native \\([\\w-]*macos[\\w-]*(?:, (?P<key>\\w+))?\\)$"
-    }
-  ],
-  "pandas-dev/pandas": [
-    {
-      "suite": "tests",
-      "workflow": "unit-tests.yml",
-      "linux": "^ubuntu-[\\d.]+ (?P<key>py\\d+)$",
-      "windows": "^windows-[\\w.-]+ (?P<key>py\\d+)$",
-      "macos": "^macos-[\\w.-]+ (?P<key>py\\d+)$"
-    }
-  ],
-  "duplicati/duplicati": [
-    {
-      "suite": "tests",
-      "workflow": "tests.yml",
-      "linux": "^(?P<key>Unit|Integration) tests \\(ubuntu-latest\\)$",
-      "windows": "^(?P<key>Unit|Integration) tests \\(windows-latest\\)$",
-      "macos": "^(?P<key>Unit|Integration) tests \\(macos-latest\\)$"
-    }
-  ],
-  "hrydgard/ppsspp": [
-    {
-      "suite": "tests",
-      "workflow": "build.yml",
-      "linux": "^build \\(clang-normal\\)$",
-      "windows": "^test-windows$",
-      "macos": "^build \\(macos\\)$"
-    }
-  ],
-  "millionco/react-doctor": [
-    {
-      "suite": "tests",
+      "suite": "rust",
       "workflow": "ci.yml",
-      "linux": "^test \\(ubuntu-latest, [\\d.]+\\)$",
-      "windows": "^(?:test \\(windows-latest, [\\d.]+\\)|Windows tests \\(.+\\))$",
-      "macos": "^test \\([\\w-]*macos-latest, [\\d.]+\\)$"
+      "linux": "^test (?P<key>interpreter|downstream crates) on ubuntu-latest$",
+      "windows": "^test (?P<key>interpreter|downstream crates) on windows-latest$",
+      "macos": "^test (?P<key>interpreter|downstream crates) on macos-latest$"
     }
   ],
-  "electron/electron": [
-    {
-      "suite": "tests",
-      "workflow": "build.yml",
-      "linux": "^linux-x64 / test / test \\(linux, \\d+\\)$",
-      "windows": "^windows-x64 / test / test \\(win, \\d+\\)$",
-      "macos": "^macos-(?:x64|arm64) / test / test \\(darwin, \\d+\\)$"
-    }
-  ],
-  "Z3Prover/z3": [
-    {
-      "suite": "tests",
-      "workflow": [
-        "ci.yml",
-        "Windows.yml"
-      ],
-      "linux": "^Ubuntu build - cmake - (?:releaseClang|debugClang|debugGcc)$",
-      "windows": "^(?:build \\(x64\\b.*|mingw-build)$",
-      "macos": "^MacOS build with CMake$"
-    }
-  ],
-  "getpaseo/paseo": [
-    {
-      "suite": "server",
-      "workflow": "ci.yml",
-      "linux": "^server-tests \\(ubuntu-latest\\)$",
-      "windows": "^server-(?:tests|integration) \\(windows-latest\\)$"
-    },
-    {
-      "suite": "desktop",
-      "workflow": "ci.yml",
-      "linux": "^desktop-tests \\(ubuntu-latest\\)$",
-      "windows": "^desktop-tests \\(windows-latest\\)$"
-    }
-  ],
-  "roboflow/supervision": [
-    {
-      "suite": "tests",
-      "workflow": "ci-tests.yml",
-      "linux": "^Pytest Run \\(ubuntu-latest, (?P<key>3\\.\\d+(?:, [\\w-]+)?)\\)$",
-      "windows": "^Pytest Run \\(windows-latest, (?P<key>3\\.\\d+(?:, [\\w-]+)?)\\)$",
-      "macos": "^Pytest Run \\(macos-latest, (?P<key>3\\.\\d+(?:, [\\w-]+)?)\\)$"
-    }
-  ],
-  "NVIDIA/Model-Optimizer": [
+  "BabylonJS/Babylon.js": [
     {
       "suite": "unit tests",
-      "workflow": "unit_tests.yml",
-      "linux": "^linux$",
-      "windows": "^windows$"
+      "workflow": "ci.yml",
+      "linux": "^Dependency compatibility \\(Linux, Node \\d+\\)$",
+      "windows": "^Dependency compatibility \\(Windows, Node \\d+\\)$"
     }
   ],
-  "BoundaryML/baml": [
+  "voidzero-dev/vite-plus": [
     {
-      "suite": "cargo test",
-      "workflow": "ci.yaml",
-      "linux": "^Cargo Tests / cargo test \\(x86_64-unknown-linux-gnu\\)$",
-      "windows": "^Cargo Tests / cargo test \\(x86_64-pc-windows-msvc\\)$"
+      "suite": "tests",
+      "workflow": "ci.yml",
+      "linux": "^Test \\([\\w-]*(?:linux|ubuntu)[\\w-]*, x86_64-unknown-linux-gnu\\)$",
+      "windows": "^Test \\((?:Windows|[\\w-]*windows[\\w-]*, .*)\\)$",
+      "macos": "^Test \\([\\w-]*(?:macos|mac)[\\w-]*, .*apple-darwin\\)$"
+    }
+  ],
+  "webdriverio/webdriverio": [
+    {
+      "suite": "smoke",
+      "workflow": "test.yml",
+      "linux": "^Smoke Tests / Smoke Test \\(ubuntu-[\\w.-]+\\)$",
+      "windows": "^Smoke Tests / Smoke Test \\(windows-[\\w.-]+\\)$",
+      "macos": "^Smoke Tests / Smoke Test \\(macos-[\\w.-]+\\)$"
+    }
+  ],
+  "github/spec-kit": [
+    {
+      "suite": "tests",
+      "workflow": "test.yml",
+      "linux": "^pytest \\(ubuntu-latest, (?P<key>3\\.\\d+)\\)$",
+      "windows": "^pytest \\(windows-latest, (?P<key>3\\.\\d+)\\)$",
+      "macos": "^pytest \\(macos-latest, (?P<key>3\\.\\d+)\\)$"
     }
   ],
   "reflex-dev/reflex": [
@@ -120,39 +78,12 @@
       "windows": "^unit-tests \\(windows-latest, (?P<key>3\\.\\d+(?:, [a-z-]+)?)(?:, true)?\\)$"
     }
   ],
-  "vitali87/code-graph-rag": [
-    {
-      "suite": "unit tests",
-      "workflow": "ci.yml",
-      "linux": "^Unit Tests \\(ubuntu-latest, py3\\.\\d+(?:, shard [\\d/]+)?\\)$",
-      "windows": "^Unit Tests \\(windows-latest, py3\\.\\d+(?:, shard [\\d/]+)?\\)$",
-      "macos": "^Unit Tests \\(macos-latest, py3\\.\\d+(?:, shard [\\d/]+)?\\)$"
-    }
-  ],
-  "OrcaSlicer/OrcaSlicer": [
-    {
-      "suite": "unit tests",
-      "workflow": "build_all.yml",
-      "linux": "^Linux x86_64 / Unit Tests$",
-      "windows": "^Windows x64 / Unit Tests$",
-      "macos": "^macOS arm64 / Unit Tests$"
-    }
-  ],
   "harbor-framework/harbor": [
     {
       "suite": "tests",
       "workflow": "pytest.yml",
       "linux": "^(?:Non-runtime|test) \\(ubuntu-(?:latest|[\\d.]+)\\)$",
       "windows": "^(?:Non-runtime|test) \\(windows-\\d+\\)$"
-    }
-  ],
-  "cloudflare/workerd": [
-    {
-      "suite": "tests",
-      "workflow": "test.yml",
-      "linux": "^test-linux / bazel$",
-      "windows": "^test \\(windows, [^)]*\\) / bazel$",
-      "macos": "^test \\(macOS, [^)]*\\) / bazel$"
     }
   ],
   "rescript-lang/rescript": [

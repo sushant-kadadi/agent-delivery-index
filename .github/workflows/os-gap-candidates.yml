@@ -10,6 +10,18 @@ concurrency:
   group: os-gap-candidates
   cancel-in-progress: true
 jobs:
+  names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -e . pyyaml
+      - run: python studies/os_gap_names.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
   count:
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -19,17 +31,18 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -e . pyyaml
-      - run: python studies/os_gap_candidates.py count biomejs/biome astral-sh/ruff zed-industries/zed cline/cline microsoft/aspire microsoft/PyRIT tursodatabase/turso pandas-dev/pandas duplicati/duplicati hrydgard/ppsspp millionco/react-doctor electron/electron Z3Prover/z3 getpaseo/paseo roboflow/supervision NVIDIA/Model-Optimizer BoundaryML/baml reflex-dev/reflex vitali87/code-graph-rag OrcaSlicer/OrcaSlicer harbor-framework/harbor cloudflare/workerd rescript-lang/rescript voidzero-dev/vite-plus webdriverio/webdriverio BabylonJS/Babylon.js shader-slang/slang pydantic/monty pulumi/pulumi TanStack/router microsoft/TypeScript pytest-dev/pytest vitest-dev/vitest podman-desktop/podman-desktop github/spec-kit opensandbox-group/OpenSandbox emilk/egui abhigyanpatwari/GitNexus microsoft/fluentui kubescape/kubescape
+      - run: python studies/os_gap_candidates.py count egoist/mygo webpack/webpack agent-of-empires/agent-of-empires microsoft/vscode pydantic/pydantic-ai llvm/llvm-project BerriAI/litellm
         env:
           GITHUB_TOKEN: ${{ github.token }}
   usable:
+    needs: names
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        repo: ["microsoft/PyRIT", "tursodatabase/turso", "pandas-dev/pandas", "duplicati/duplicati", "hrydgard/ppsspp", "millionco/react-doctor", "electron/electron", "Z3Prover/z3", "getpaseo/paseo", "roboflow/supervision", "NVIDIA/Model-Optimizer", "BoundaryML/baml", "reflex-dev/reflex", "vitali87/code-graph-rag", "OrcaSlicer/OrcaSlicer", "harbor-framework/harbor", "cloudflare/workerd", "rescript-lang/rescript"]
+        repo: ["llvm/llvm-project", "egoist/mygo", "podman-desktop/podman-desktop", "pydantic/monty", "BabylonJS/Babylon.js", "voidzero-dev/vite-plus", "webdriverio/webdriverio", "github/spec-kit"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
