@@ -1,60 +1,244 @@
 {
-  "microsoft/vscode": [
+  "microsoft/PyRIT": [
     {
-      "suite": "unit",
-      "workflow": "pr.yml",
-      "linux": "^Linux / (?P<key>Electron-Unit \\((?:electron|node)\\)|Browser-Unit)$",
-      "windows": "^Windows / (?P<key>Electron-Unit \\((?:electron|node)\\)|Browser-Unit)$",
-      "macos": "^macOS / (?P<key>Electron-Unit \\((?:electron|node)\\)|Browser-Unit)$"
+      "suite": "unit tests",
+      "workflow": "build_and_test.yml",
+      "linux": "^main-job \\(ubuntu-latest, ",
+      "windows": "^main-job \\(windows-latest, "
     }
   ],
-  "dotnet/aspire": [
+  "tursodatabase/turso": [
+    {
+      "suite": "tests",
+      "workflow": "rust.yml",
+      "linux": "^build-native \\([\\w-]*ubuntu[\\w-]*(?:, (?P<key>\\w+))?\\)$",
+      "windows": "^build-native \\([\\w-]*windows[\\w-]*(?:, (?P<key>\\w+))?\\)$",
+      "macos": "^build-native \\([\\w-]*macos[\\w-]*(?:, (?P<key>\\w+))?\\)$"
+    }
+  ],
+  "sandbox-quantum/switch": [
+    {
+      "suite": "console",
+      "workflow": "pr-ci.yml",
+      "linux": "^Switch Console$",
+      "windows": "^Switch Console \\(Windows\\)$"
+    }
+  ],
+  "pandas-dev/pandas": [
+    {
+      "suite": "tests",
+      "workflow": "unit-tests.yml",
+      "linux": "^ubuntu-[\\d.]+ (?P<key>py\\d+)$",
+      "windows": "^windows-[\\w.-]+ (?P<key>py\\d+)$",
+      "macos": "^macos-[\\w.-]+ (?P<key>py\\d+)$"
+    }
+  ],
+  "duplicati/duplicati": [
+    {
+      "suite": "tests",
+      "workflow": "tests.yml",
+      "linux": "^(?P<key>Unit|Integration) tests \\(ubuntu-latest\\)$",
+      "windows": "^(?P<key>Unit|Integration) tests \\(windows-latest\\)$",
+      "macos": "^(?P<key>Unit|Integration) tests \\(macos-latest\\)$"
+    }
+  ],
+  "hrydgard/ppsspp": [
+    {
+      "suite": "tests",
+      "workflow": "build.yml",
+      "linux": "^build \\(clang-normal\\)$",
+      "windows": "^test-windows$",
+      "macos": "^build \\(macos\\)$"
+    }
+  ],
+  "millionco/react-doctor": [
     {
       "suite": "tests",
       "workflow": "ci.yml",
-      "linux": "^Tests / .*/ (?P<key>[^/]+) \\([\\w.-]*ubuntu[\\w.-]*\\)$",
-      "windows": "^Tests / .*/ (?P<key>[^/]+) \\([\\w.-]*windows[\\w.-]*\\)$",
-      "macos": "^Tests / .*/ (?P<key>[^/]+) \\([\\w.-]*macos[\\w.-]*\\)$"
+      "linux": "^test \\(ubuntu-latest, [\\d.]+\\)$",
+      "windows": "^Windows tests \\(.+\\)$",
+      "macos": "^test \\(macos-latest, [\\d.]+\\)$"
     }
   ],
-  "biomejs/biome": [
+  "electron/electron": [
     {
       "suite": "tests",
-      "workflow": "pull_request.yml",
-      "linux": "^Test \\([\\w.-]*ubuntu[\\w.-]*\\)$",
-      "windows": "^Test \\([\\w.-]*windows[\\w.-]*\\)$"
+      "workflow": "build.yml",
+      "linux": "^linux-x64 / test / test \\(linux, \\d+\\)$",
+      "windows": "^windows-x64 / test / test \\(win, \\d+\\)$",
+      "macos": "^macos-(?:x64|arm64) / test / test \\(darwin, \\d+\\)$"
     }
   ],
-  "astral-sh/ruff": [
+  "Z3Prover/z3": [
+    {
+      "suite": "tests",
+      "workflow": [
+        "ci.yml",
+        "Windows.yml"
+      ],
+      "linux": "^Ubuntu build - cmake - (?:releaseClang|debugClang|debugGcc)$",
+      "windows": "^(?:build \\(x64\\b.*|mingw-build)$",
+      "macos": "^MacOS build with CMake$"
+    }
+  ],
+  "getpaseo/paseo": [
+    {
+      "suite": "server",
+      "workflow": "ci.yml",
+      "linux": "^server-tests \\(ubuntu-latest\\)$",
+      "windows": "^server-(?:tests|integration) \\(windows-latest\\)$"
+    },
+    {
+      "suite": "desktop",
+      "workflow": "ci.yml",
+      "linux": "^desktop-tests \\(ubuntu-latest\\)$",
+      "windows": "^desktop-tests \\(windows-latest\\)$"
+    }
+  ],
+  "roboflow/supervision": [
+    {
+      "suite": "tests",
+      "workflow": "ci-tests.yml",
+      "linux": "^Pytest Run \\(ubuntu-latest, (?P<key>3\\.\\d+(?:, [\\w-]+)?)\\)$",
+      "windows": "^Pytest Run \\(windows-latest, (?P<key>3\\.\\d+(?:, [\\w-]+)?)\\)$",
+      "macos": "^Pytest Run \\(macos-latest, (?P<key>3\\.\\d+(?:, [\\w-]+)?)\\)$"
+    }
+  ],
+  "NVIDIA/Model-Optimizer": [
+    {
+      "suite": "unit tests",
+      "workflow": "unit_tests.yml",
+      "linux": "^linux$",
+      "windows": "^windows$"
+    }
+  ],
+  "BoundaryML/baml": [
     {
       "suite": "cargo test",
       "workflow": "ci.yaml",
-      "linux": "^cargo test \\(linux\\)$",
-      "windows": "^cargo test \\([\\w.-]*windows[\\w.-]*\\)$",
-      "macos": "^cargo test \\([\\w.-]*macos[\\w.-]*\\)$"
+      "linux": "^Cargo Tests / cargo test \\(x86_64-unknown-linux-gnu\\)$",
+      "windows": "^Cargo Tests / cargo test \\(x86_64-pc-windows-msvc\\)$"
     }
   ],
-  "zed-industries/zed": [
+  "reflex-dev/reflex": [
+    {
+      "suite": "unit tests",
+      "workflow": "unit_tests.yml",
+      "linux": "^unit-tests \\(ubuntu-latest, (?P<key>3\\.\\d+, [\\w-]+)(?:, true)?\\)$",
+      "windows": "^unit-tests \\(windows-latest, (?P<key>3\\.\\d+, [\\w-]+)(?:, true)?\\)$"
+    }
+  ],
+  "vitali87/code-graph-rag": [
+    {
+      "suite": "unit tests",
+      "workflow": "ci.yml",
+      "linux": "^Unit Tests \\(ubuntu-latest, py3\\.\\d+, shard [\\d/]+\\)$",
+      "windows": "^Unit Tests \\(windows-latest, py3\\.\\d+, shard [\\d/]+\\)$",
+      "macos": "^Unit Tests \\(macos-latest, py3\\.\\d+, shard [\\d/]+\\)$"
+    }
+  ],
+  "86Box/86Box": [
     {
       "suite": "tests",
-      "workflow": "run_tests.yml",
-      "linux": "^run_tests_linux$",
-      "windows": "^run_tests_windows$",
-      "macos": "^run_tests_mac$"
+      "workflow": "tests.yml",
+      "linux": "^Linux x86_64 \\(Qt 6\\)$",
+      "windows": "^Windows x86_64 \\(UCRT64, Qt 6\\)$"
     }
   ],
-  "cline/cline": [
+  "OrcaSlicer/OrcaSlicer": [
     {
-      "suite": "sdk",
-      "workflow": "sdk-test.yml",
-      "linux": "^Test \\(ubuntu-latest, Node (?P<key>[\\w.]+)\\)$",
-      "windows": "^Test \\(windows-latest, Node (?P<key>[\\w.]+)\\)$"
+      "suite": "unit tests",
+      "workflow": "build_all.yml",
+      "linux": "^Linux x86_64 / Unit Tests$",
+      "windows": "^Windows x64 / Unit Tests$",
+      "macos": "^macOS arm64 / Unit Tests$"
+    }
+  ],
+  "harbor-framework/harbor": [
+    {
+      "suite": "tests",
+      "workflow": "pytest.yml",
+      "linux": "^Non-runtime \\(ubuntu-[\\d.]+\\)$",
+      "windows": "^Non-runtime \\(windows-\\d+\\)$"
+    }
+  ],
+  "QwikDev/qwik": [
+    {
+      "suite": "unit tests",
+      "workflow": "ci.yml",
+      "linux": "^Unit Tests \\(ubuntu-latest\\)$",
+      "windows": "^Unit Tests \\(windows-latest\\)$"
+    }
+  ],
+  "cloudflare/workerd": [
+    {
+      "suite": "tests",
+      "workflow": "test.yml",
+      "linux": "^test-linux / bazel$",
+      "windows": "^test \\(windows, [^)]*\\) / bazel$",
+      "macos": "^test \\(macOS, [^)]*\\) / bazel$"
+    }
+  ],
+  "mruby/mruby": [
+    {
+      "suite": "tests",
+      "workflow": "build.yml",
+      "linux": "^ubuntu-[\\d.]+-(?:gcc|clang)$",
+      "windows": "^(?:windows-\\d+-mingw-gcc|Windows-VC)$",
+      "macos": "^macos-\\d+-clang$"
+    }
+  ],
+  "e2e-inc/e2e": [
+    {
+      "suite": "electron",
+      "workflow": "spec.yml",
+      "linux": "^electron \\(integration\\)$",
+      "windows": "^electron-windows \\(integration \\d/\\d\\)$"
+    }
+  ],
+  "windmill-labs/windmill": [
+    {
+      "suite": "cli",
+      "workflow": "cli-tests.yml",
+      "linux": "^test-linux$",
+      "windows": "^test-windows$"
+    }
+  ],
+  "headroomlabs-ai/headroom": [
+    {
+      "suite": "rust",
+      "workflow": "rust.yml",
+      "linux": "^test \\(ubuntu\\)$",
+      "macos": "^test \\(macos\\)$"
     },
     {
-      "suite": "vscode",
-      "workflow": "ext-vscode-test.yml",
-      "linux": "^vscode test$",
-      "windows": "^vscode test \\(windows-latest\\)$"
+      "suite": "simulator",
+      "workflow": "rust.yml",
+      "linux": "^simulator e2e \\(ubuntu-latest\\)$",
+      "windows": "^simulator e2e \\(windows-latest\\)$",
+      "macos": "^simulator e2e \\(macos-latest\\)$"
+    }
+  ],
+  "MervinPraison/PraisonAI": [
+    {
+      "suite": "typescript",
+      "workflow": "praisonai-ts-tests.yml",
+      "linux": "^unit tests$",
+      "macos": "^macos-latest$"
+    },
+    {
+      "suite": "rust",
+      "workflow": "praisonai-rust-tests.yml",
+      "linux": "^cargo test \\(ubuntu-[\\w.]+\\)$",
+      "windows": "^cargo test \\(windows-[\\w.]+\\)$",
+      "macos": "^cargo test \\(macos-[\\w.]+\\)$"
+    },
+    {
+      "suite": "desktop",
+      "workflow": "desktop.yml",
+      "linux": "^shell \\(ubuntu-[\\w.]+\\)$",
+      "windows": "^shell \\(windows-[\\w.]+\\)$",
+      "macos": "^shell \\(macos-[\\w.]+\\)$"
     }
   ]
 }
