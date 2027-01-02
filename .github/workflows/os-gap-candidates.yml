@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -e . pyyaml
-      - run: python studies/os_gap_candidates.py count egoist/mygo webpack/webpack agent-of-empires/agent-of-empires microsoft/vscode pydantic/pydantic-ai llvm/llvm-project BerriAI/litellm
+      - run: python studies/os_gap_candidates.py count webpack/webpack elripalda/RecompLauncher openai/openai-agents-python kenn-io/agentsview pnpm/pnpm esphome/esphome get-bb/bb PrefectHQ/fastmcp longbridge/nsh l0ng-ai/openidea storytold/photocraft walidboulanouar/freefall Fei-Craft/DS-Bot wandb/wandb makecindy/cindy
         env:
           GITHUB_TOKEN: ${{ github.token }}
   usable:
@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        repo: ["llvm/llvm-project", "egoist/mygo", "podman-desktop/podman-desktop", "pydantic/monty", "BabylonJS/Babylon.js", "voidzero-dev/vite-plus", "webdriverio/webdriverio", "github/spec-kit"]
+        repo: ["webpack/webpack"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

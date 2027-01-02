@@ -1,98 +1,11 @@
 {
-  "llvm/llvm-project": [
+  "webpack/webpack": [
     {
-      "suite": "tests",
-      "workflow": "premerge.yaml",
-      "linux": "^Build and Test Linux$",
-      "windows": "^Build and Test Windows$",
-      "macos": "^Build and Test macOS arm64$"
-    }
-  ],
-  "egoist/mygo": [
-    {
-      "suite": "tests",
-      "workflow": "ci.yml",
-      "linux": "^Linux$",
-      "windows": "^Windows$",
-      "macos": "^macOS$"
-    }
-  ],
-  "podman-desktop/podman-desktop": [
-    {
-      "suite": "unit tests",
-      "workflow": "pr-check.yaml",
-      "linux": "^unit tests / ubuntu-[\\d.]+$",
-      "windows": "^unit tests / windows-\\d+$",
-      "macos": "^unit tests / macos-\\d+$"
-    }
-  ],
-  "pydantic/monty": [
-    {
-      "suite": "rust",
-      "workflow": "ci.yml",
-      "linux": "^test (?P<key>interpreter|downstream crates) on ubuntu-latest$",
-      "windows": "^test (?P<key>interpreter|downstream crates) on windows-latest$",
-      "macos": "^test (?P<key>interpreter|downstream crates) on macos-latest$"
-    }
-  ],
-  "BabylonJS/Babylon.js": [
-    {
-      "suite": "unit tests",
-      "workflow": "ci.yml",
-      "linux": "^Dependency compatibility \\(Linux, Node \\d+\\)$",
-      "windows": "^Dependency compatibility \\(Windows, Node \\d+\\)$"
-    }
-  ],
-  "voidzero-dev/vite-plus": [
-    {
-      "suite": "tests",
-      "workflow": "ci.yml",
-      "linux": "^Test \\([\\w-]*(?:linux|ubuntu)[\\w-]*, x86_64-unknown-linux-gnu\\)$",
-      "windows": "^Test \\((?:Windows|[\\w-]*windows[\\w-]*, .*)\\)$",
-      "macos": "^Test \\([\\w-]*(?:macos|mac)[\\w-]*, .*apple-darwin\\)$"
-    }
-  ],
-  "webdriverio/webdriverio": [
-    {
-      "suite": "smoke",
+      "suite": "integration",
       "workflow": "test.yml",
-      "linux": "^Smoke Tests / Smoke Test \\(ubuntu-[\\w.-]+\\)$",
-      "windows": "^Smoke Tests / Smoke Test \\(windows-[\\w.-]+\\)$",
-      "macos": "^Smoke Tests / Smoke Test \\(macos-[\\w.-]+\\)$"
-    }
-  ],
-  "github/spec-kit": [
-    {
-      "suite": "tests",
-      "workflow": "test.yml",
-      "linux": "^pytest \\(ubuntu-latest, (?P<key>3\\.\\d+)\\)$",
-      "windows": "^pytest \\(windows-latest, (?P<key>3\\.\\d+)\\)$",
-      "macos": "^pytest \\(macos-latest, (?P<key>3\\.\\d+)\\)$"
-    }
-  ],
-  "reflex-dev/reflex": [
-    {
-      "suite": "unit tests",
-      "workflow": "unit_tests.yml",
-      "linux": "^unit-tests \\(ubuntu-latest, (?P<key>3\\.\\d+(?:, [a-z-]+)?)(?:, true)?\\)$",
-      "windows": "^unit-tests \\(windows-latest, (?P<key>3\\.\\d+(?:, [a-z-]+)?)(?:, true)?\\)$"
-    }
-  ],
-  "harbor-framework/harbor": [
-    {
-      "suite": "tests",
-      "workflow": "pytest.yml",
-      "linux": "^(?:Non-runtime|test) \\(ubuntu-(?:latest|[\\d.]+)\\)$",
-      "windows": "^(?:Non-runtime|test) \\(windows-\\d+\\)$"
-    }
-  ],
-  "rescript-lang/rescript": [
-    {
-      "suite": "tests",
-      "workflow": "ci.yml",
-      "linux": "^build-compiler \\(ubuntu-[\\d.]+, ",
-      "windows": "^build-compiler \\(windows-",
-      "macos": "^build-compiler \\(macos-"
+      "linux": "^integration \\(ubuntu-latest, (?P<key>2\\d\\.x)(?:, .*)?\\)$",
+      "windows": "^integration \\(windows-latest, (?P<key>2\\d\\.x)(?:, .*)?\\)$",
+      "macos": "^integration \\(macos-latest, (?P<key>2\\d\\.x)(?:, .*)?\\)$"
     }
   ]
 }
