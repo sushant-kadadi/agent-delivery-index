@@ -95,6 +95,12 @@ def read_pairs(path: str | Path) -> dict[str, list[dict]]:
     return projects
 
 
+def workflow_files(suites: list[dict]) -> list[str]:
+    """The workflow files that hold a project's paired jobs. A suite can name one, or a list."""
+    named = [s["workflow"] for s in suites]
+    return sorted({f for w in named for f in ([w] if isinstance(w, str) else w)})
+
+
 def match_job(name: str, suites: list[dict]) -> tuple[str, str] | None:
     """``(pair, system)`` for a paired test job, or None for any other job.
 
@@ -487,7 +493,7 @@ def collect_repo(
         return prs
     start = min(parse_ts(p["created_at"]) for p in prs) - timedelta(minutes=5)
     end = datetime.now(timezone.utc)
-    workflows = sorted({s["workflow"] for s in suites})
+    workflows = workflow_files(suites)
     runs = [r for w in workflows for r in list_runs(repo, w, "pull_request", start, end, token, get, log)]
     log(f"  {repo}: {len(prs)} PRs, {len(runs)} CI runs")
     mine = assign_runs(prs, runs)

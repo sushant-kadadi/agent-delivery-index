@@ -4,6 +4,7 @@ import re
 import urllib.error
 import urllib.parse
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -23,6 +24,7 @@ from adi.osgap import (
     read_pairs,
     version_result,
     why_left_out,
+    workflow_files,
 )
 
 PAIRS = read_pairs("os_pairs.json")
@@ -80,19 +82,75 @@ def result(*checks, field="final"):
             ("tests: Cli", "windows"),
         ),
         ("dotnet/aspire", "Tests / Build native CLI archives / Build CLI (win-x64)", None),
-        ("biomejs/biome", "Test (depot-windows-2022-16)", ("tests", "windows")),
-        ("biomejs/biome", "Lint project (depot-windows-2022)", None),
-        ("astral-sh/ruff", "cargo test (linux)", ("cargo test", "linux")),
-        ("astral-sh/ruff", "cargo test (linux, release)", None),
-        ("astral-sh/ruff", "cargo test (namespace-profile-macos-15)", ("cargo test", "macos")),
         ("zed-industries/zed", "run_tests_mac", ("tests", "macos")),
         ("cline/cline", "Test (windows-latest, Node 24.x)", ("sdk: 24.x", "windows")),
         ("cline/cline", "vscode test", ("vscode", "linux")),
         ("cline/cline", "vscode test (windows-latest)", ("vscode", "windows")),
+        ("llvm/llvm-project", "Build and Test macOS arm64", ("tests", "macos")),
+        ("llvm/llvm-project", "Build and Test Linux AArch64", None),
+        ("microsoft/PyRIT", "main-job (ubuntu-latest, 3.11, pyrit, dev_all)", ("unit tests", "linux")),
+        ("microsoft/PyRIT", "main-job (windows-latest, 3.14, pyrit, dev)", ("unit tests", "windows")),
+        ("webpack/webpack", "integration (windows-latest, 22.x, b)", ("integration: 22.x, b", "windows")),
+        ("webpack/webpack", "integration (macos-latest, 26.x)", ("integration: 26.x", "macos")),
+        ("webpack/webpack", "integration (ubuntu-latest, 10.x)", None),
+        ("tursodatabase/turso", "build-native (blacksmith-4vcpu-ubuntu-2404)", ("tests", "linux")),
+        (
+            "tursodatabase/turso",
+            "build-native (blacksmith-16vcpu-windows-2025, core)",
+            ("tests: core", "windows"),
+        ),
+        ("pandas-dev/pandas", "ubuntu-24.04 py313", ("tests: py313", "linux")),
+        ("pandas-dev/pandas", "ubuntu-24.04-arm py313", None),
+        ("pandas-dev/pandas", "macos-15-intel py313", ("tests: py313", "macos")),
+        ("pandas-dev/pandas", "windows-2025-vs2026 py314", ("tests: py314", "windows")),
+        ("hrydgard/ppsspp", "build (clang-normal)", ("tests", "linux")),
+        ("hrydgard/ppsspp", "build (macos-libretro)", None),
+        ("Z3Prover/z3", "Ubuntu build - cmake - debugGcc", ("tests", "linux")),
+        ("Z3Prover/z3", "Ubuntu build - cmake - releaseSTGcc", None),
+        ("Z3Prover/z3", "build (x64)", ("tests", "windows")),
+        ("Z3Prover/z3", "build (x86)", None),
+        ("roboflow/supervision", "Pytest Run (macos-latest, 3.13, none)", ("tests: 3.13, none", "macos")),
+        ("NVIDIA/Model-Optimizer", "windows", ("unit tests", "windows")),
+        (
+            "rescript-lang/rescript",
+            "build-compiler (ubuntu-24.04, ocaml-variants.5.0.0+options,ocaml-option-static, linux-x64, x86_64...",
+            ("tests", "linux"),
+        ),
+        ("rescript-lang/rescript", "build-compiler (ubuntu-24.04-arm, 5.5.2, linux-arm64)", None),
+        (
+            "BoundaryML/baml",
+            "Cargo Tests / cargo test (x86_64-pc-windows-msvc)",
+            ("cargo test", "windows"),
+        ),
+        ("BoundaryML/baml", "Cargo Tests / cargo test (x86_64-unknown-linux-musl)", None),
+        ("harbor-framework/harbor", "test (ubuntu-latest)", ("tests", "linux")),
+        ("harbor-framework/harbor", "Non-runtime (windows-2025)", ("tests", "windows")),
+        ("reflex-dev/reflex", "unit-tests (windows-latest, 3.13)", ("unit tests: 3.13", "windows")),
+        (
+            "reflex-dev/reflex",
+            "unit-tests (ubuntu-latest, 3.14, default, true)",
+            ("unit tests: 3.14, default", "linux"),
+        ),
+        ("OrcaSlicer/OrcaSlicer", "Windows x64 / Unit Tests", ("unit tests", "windows")),
+        ("OrcaSlicer/OrcaSlicer", "Linux x86_64 / MCP Sweep", None),
+        ("podman-desktop/podman-desktop", "unit tests / windows-2025", ("unit tests", "windows")),
+        ("wandb/wandb", "Unit tests · macOS / Python 3.10 · 2 of 4", ("unit tests: 3.10 · 2 of 4", "macos")),
     ],
 )
 def test_job_names_from_the_projects_workflows(repo, name, expected):
     assert match_job(name, PAIRS[repo]) == expected
+
+
+def test_a_suite_can_span_two_workflow_files():
+    assert workflow_files(PAIRS["Z3Prover/z3"]) == ["Windows.yml", "ci.yml"]
+    assert workflow_files(PAIRS["cline/cline"]) == ["ext-vscode-test.yml", "sdk-test.yml"]
+
+
+def test_the_plan_and_the_job_pairs_list_the_same_projects():
+    plan = Path("HYPOTHESES-os-gap.md").read_text(encoding="utf-8")
+    final = plan.split("**The 20 projects", 1)[1].split("\n\n|", 1)[1].split("\n\n", 1)[0]
+    listed = {row.split("|")[1].strip() for row in ("|" + final).splitlines()[2:]}
+    assert listed == set(PAIRS) and len(PAIRS) == 20
 
 
 def test_a_suite_needs_two_systems(tmp_path):

@@ -35,6 +35,15 @@ jobs:
             echo "::error::Finish the project list in HYPOTHESES-os-gap.md and os_pairs.json first."
             exit 1
           fi
+      - name: The full collection needs a token with a higher limit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ADI_TOKEN: ${{ secrets.ADI_TOKEN }}
+        run: |
+          if [ -z "$ADI_TOKEN" ]; then
+            echo "::error::Set the ADI_TOKEN secret first. The built-in token allows 1,000 requests an hour, too few for 20 projects."
+            exit 1
+          fi
       - id: list
         run: echo "repos=$(jq -c keys os_pairs.json)" >> "$GITHUB_OUTPUT"
 
